@@ -1,0 +1,42 @@
+name: Verify candidate recovery runtime
+on:
+  pull_request:
+    paths:
+      - 'scripts/chain/candidate-rules.Dockerfile'
+      - '.github/workflows/candidate-rules.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/chain/candidate-rules.Dockerfile'
+      - '.github/workflows/candidate-rules.yml'
+permissions:
+  contents: read
+jobs:
+  recovery-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build a fixture wheel and install its declared rules extra
+        run: |
+          mkdir "$RUNNER_TEMP/candidate"
+          python3 -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/candidate" .
+          cp scripts/chain/candidate-rules.Dockerfile "$RUNNER_TEMP/candidate/Dockerfile"
+          base=$(awk '$1 == "FROM" {print $2}' Dockerfile)
+          docker build --build-arg BASE="$base" --tag candidate-recovery-fixture "$RUNNER_TEMP/candidate"
+      - name: Verify installed payload and independent client
+        run: |
+          docker run --rm --network none --read-only --entrypoint python \
+            -v "$RUNNER_TEMP/candidate:/wheel:ro" candidate-recovery-fixture -B -c '
+          import importlib.metadata as m, pathlib, zipfile
+          from atropos_client.client import RuleClient
+          wheel = next(pathlib.Path("/wheel").glob("*.whl"))
+          distribution = m.distribution("atraxis")
+          with zipfile.ZipFile(wheel) as z:
+              files = [n for n in z.namelist() if n.startswith("atraxis/") and not n.endswith("/")]
+              assert files
+              assert all(pathlib.Path(distribution.locate_file(n)).read_bytes() == z.read(n) for n in files)
+          print("Exact wheel payload and independent rules client verified")
+          '
