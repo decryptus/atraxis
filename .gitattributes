@@ -18,3 +18,4 @@
 /integration_tests/ export-ignore
 /recovery_tests/ export-ignore
 /textual_tests/ export-ignore
+/promotion_tests/ export-ignore

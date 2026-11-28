@@ -56,3 +56,18 @@ For 1.0.3 the publisher compares the application modules to the 1.0.2 manifest. 
 For 1.0.8 the release check compares the wheel with the 1.0.7 qualified payload,
 allowing only the package version and the installer module verified by guided CI.
 Both the installer and the tagged Compose starter deploy the verified 1.0.7 image.
+
+## Promote the published archives to PyPI
+
+After the GitHub release is published, explicitly dispatch `publish-pypi.yml` on
+`main` or move `release/pypi` to the current reviewed main commit. The workflow
+reads the stable version from project metadata, verifies the published GitHub
+asset digests, tag commit, provenance, qualification manifest and archive checksums,
+then stages only missing PyPI files. Existing registry files must match exactly;
+a mismatch aborts instead of replacing a version. The existing `pypi` environment
+and trusted publisher control upload. A final job downloads both registry files,
+checks their digests and installs the indexed wheel outside the checkout.
+
+The promotion workflow does not create a GitHub release, rebuild archives,
+publish an image or deploy a service. PR runs exercise synthetic refusal and
+partial-publication tests only.
