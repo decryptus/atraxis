@@ -9,3 +9,4 @@ prune textual_tests
 prune docs
 prune scripts
 prune .github
+prune promotion_tests

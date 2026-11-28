@@ -1,23 +1,23 @@
-"""Validate published release assets and stage only missing PyPI distributions."""
+"""Promote exact qualified GitHub release assets without replacing registry files."""
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
+import tomllib
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-RELEASE = 'bf28e76f09ef0a7698c597da366ba6ba3e52ce3d'
-VERSION = '1.0.10'
+STABLE_VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
+HEX_DIGEST = re.compile(r'[0-9a-f]{64}')
+HEX_COMMIT = re.compile(r'[0-9a-f]{40}')
 PROVENANCE = 'release-provenance.json'
-FILES = {
-    'atraxis-1.0.10-py3-none-any.whl': '0e5030cdc26f03d06032b616612b7a48ecedb985d59ffbdc55cc726cffbf60c0',
-    'atraxis-1.0.10.tar.gz': '0f139f570f2fc71c76fed321e249527b031090eceafc52aaebce57280e251512',
-}
-ASSETS = {**FILES, PROVENANCE: '5e4603b73dc42bde2c9fbbacb8877cc010a53736f8ce05e006d50db373a47876',
-          'SHA256SUMS': '29e0b0bc3d0472118531a7c6c1cd397778d54fa86b3d47b249ece78c6bbf42a1'}
+CHECKSUMS = 'SHA256SUMS'
 LIMIT = 10 * 1024 * 1024
+REPOSITORY = 'decryptus/atraxis'
+GATES = {'G1': 'closed', 'G2': 'closed', 'G3': 'closed'}
 
 
 def fetch(url):
@@ -28,52 +28,106 @@ def fetch(url):
     return data
 
 
-def verify_release(source):
-    if {p.name for p in source.iterdir()} != set(ASSETS):
+def release_identity(root):
+    metadata = tomllib.loads((root / 'pyproject.toml').read_text())['project']
+    version = metadata['version']
+    if metadata['name'] != 'atraxis' or not STABLE_VERSION.fullmatch(version):
+        raise ValueError('stable_version_required')
+    return version
+
+
+def verify_release(root):
+    version = release_identity(root)
+    source = root / 'release-assets'
+    release = json.loads((root / 'release-metadata.json').read_bytes())
+    ref = json.loads((root / 'release-ref.json').read_bytes())
+    tag = 'v' + version
+    if (release.get('tag_name') != tag or release.get('draft') is not False
+            or release.get('prerelease') is not False
+            or release.get('html_url') != f'https://github.com/{REPOSITORY}/releases/tag/{tag}'
+            or ref.get('ref') != 'refs/tags/' + tag
+            or ref.get('object', {}).get('type') != 'commit'
+            or not HEX_COMMIT.fullmatch(str(ref['object'].get('sha')))):
+        raise ValueError('published_stable_release_required')
+    names = {f'atraxis-{version}-py3-none-any.whl', f'atraxis-{version}.tar.gz'}
+    expected = names | {PROVENANCE, CHECKSUMS}
+    assets = release.get('assets', [])
+    if (len(assets) != len(expected) or {a['name'] for a in assets} != expected
+            or {p.name for p in source.iterdir()} != expected):
         raise ValueError('unexpected_release_files')
-    for name, digest in ASSETS.items():
+    digests = {}
+    for asset in assets:
+        name = asset['name']
+        digest = asset.get('digest', '')
         path = source / name
-        if path.is_symlink() or not 0 < path.stat().st_size <= LIMIT or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        if (not digest.startswith('sha256:') or not HEX_DIGEST.fullmatch(digest[7:])
+                or asset.get('state') != 'uploaded' or path.is_symlink() or not path.is_file()
+                or not 0 < path.stat().st_size <= LIMIT
+                or path.stat().st_size != asset.get('size')
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest[7:]):
             raise ValueError('release_digest_mismatch')
+        digests[name] = digest[7:]
+    lines = (source / CHECKSUMS).read_text().splitlines()
+    expected_lines = {f'{digests[name]}  {name}' for name in expected - {CHECKSUMS}}
+    if len(lines) != len(expected_lines) or set(lines) != expected_lines:
+        raise ValueError('release_checksums_mismatch')
     report = json.loads((source / PROVENANCE).read_bytes())
-    if (report['version'] != VERSION or report['release_commit'] != RELEASE
-            or report['prerelease'] or not report['operational_gates_closed']):
+    qualification = json.loads((root / f'docs/releases/{version}-qualification.json').read_bytes())
+    if (report.get('version') != version or report.get('distribution') != 'atraxis'
+            or report.get('release_commit') != ref['object']['sha']
+            or report.get('prerelease') is not False
+            or report.get('operational_gates_closed') is not True
+            or report.get('operational_qualification') != qualification
+            or qualification.get('version') != version or qualification.get('gates') != GATES):
         raise ValueError('qualified_release_required')
+    manifest = report.get('package_manifest', {})
+    files = manifest.get('files', {})
+    if (manifest.get('version') != version or manifest.get('distribution') != 'atraxis'
+            or set(files) != {'dist/' + name for name in names}
+            or any(files['dist/' + name].get('sha256') != digests[name]
+                   or files['dist/' + name].get('size') != (source / name).stat().st_size for name in names)):
+        raise ValueError('package_manifest_mismatch')
+    return version, {name: digests[name] for name in names}
 
 
-def existing_files():
+def existing_files(version, files):
     try:
-        release = json.loads(fetch('https://pypi.org/pypi/atraxis/' + VERSION + '/json'))
+        release = json.loads(fetch('https://pypi.org/pypi/atraxis/' + version + '/json'))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             return set()
         raise
-    if release['info']['name'].lower() != 'atraxis' or release['info']['version'] != VERSION:
+    if release['info']['name'].lower() != 'atraxis' or release['info']['version'] != version:
         raise ValueError('unexpected_registry_release')
     present = set()
     for entry in release['urls']:
         name = entry['filename']
         url = urlsplit(entry['url'])
-        if (name not in FILES or name in present or entry['yanked']
-                or entry['digests']['sha256'] != FILES[name] or url.scheme != 'https'
-                or url.hostname != 'files.pythonhosted.org'
-                or hashlib.sha256(fetch(entry['url'])).hexdigest() != FILES[name]):
+        if (name not in files or name in present or entry['yanked']
+                or entry['digests']['sha256'] != files[name] or url.scheme != 'https'
+                or url.hostname != 'files.pythonhosted.org' or url.username or url.password
+                or hashlib.sha256(fetch(entry['url'])).hexdigest() != files[name]):
             raise ValueError('registry_file_mismatch')
         present.add(name)
     return present
 
 
-if __name__ == '__main__':
-    if sys.argv[1:] == ['--verify']:
-        if existing_files() != set(FILES):
-            raise SystemExit('PyPI release incomplete')
-    elif sys.argv[1:] == ['--stage']:
-        source = Path('release-assets')
-        verify_release(source)
-        missing = set(FILES) - existing_files()
-        upload = Path('pypi-upload')
+def promote(root, mode):
+    version, files = verify_release(root)
+    present = existing_files(version, files)
+    if mode == '--verify':
+        if present != set(files):
+            raise ValueError('pypi_release_incomplete')
+    elif mode == '--stage':
+        upload = root / 'pypi-upload'
         upload.mkdir()
-        for name in sorted(missing):
-            shutil.copyfile(source / name, upload / name)
+        for name in sorted(set(files) - present):
+            shutil.copyfile(root / 'release-assets' / name, upload / name)
     else:
+        raise ValueError('invalid_promotion_mode')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2 or sys.argv[1] not in ('--stage', '--verify'):
         raise SystemExit('Use --stage or --verify')
+    promote(Path.cwd(), sys.argv[1])

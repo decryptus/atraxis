@@ -36,9 +36,11 @@ pulled image before announcing availability. Publishing does not deploy a site.
 
 ## Python package publication
 
-The `publish-pypi.yml` workflow promotes the two signed-off GitHub release
-archives for 1.0.9. PRs validate their hashes and install the wheel. Once reviewed,
-advance `release/publish-pypi-1.0.9` to current main. PyPI must trust
+The `publish-pypi.yml` workflow reads the stable project version and promotes its
+two qualified GitHub release archives without rebuilding. PRs exercise synthetic
+refusal and partial-publication tests. After the GitHub release, explicitly advance
+`release/pypi` to current reviewed main. See [the stable procedure](release-stable.md#promote-the-published-archives-to-pypi).
+PyPI must trust
 `decryptus/atraxis`, workflow `publish-pypi.yml`, environment `pypi`.
 The workflow checks each existing registry file against the release and uploads
 only missing files. Its final job downloads both files and installs from the index.

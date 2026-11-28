@@ -1,12 +1,12 @@
-name: Promote Atraxis 1.0.10 to PyPI
+name: Promote qualified Atraxis release to PyPI
 on:
   pull_request:
     paths:
       - .github/workflows/publish-pypi.yml
       - scripts/promote-pypi.py
+      - promotion_tests/test_promote_pypi.py
   push:
-    branches: [release/publish-pypi-1.0.10]
-    paths: [.github/workflows/publish-pypi.yml]
+    branches: [release/pypi]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,30 +22,48 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Verify source tag and exact GitHub release files
+      - name: Verify promotion refusal and partial-publication behavior
+        run: |
+          python scripts/check-test-collection.py --runner unittest promotion_tests
+          python -m unittest discover -s promotion_tests -v
+      - name: Download and verify exact qualified GitHub release assets
         id: stage
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            test "$GITHUB_SHA" = "$(gh api repos/decryptus/atraxis/branches/main --jq .commit.sha)"
-          fi
-          test "$(gh api repos/decryptus/atraxis/git/ref/tags/v1.0.10 --jq .object.sha)" = bf28e76f09ef0a7698c597da366ba6ba3e52ce3d
-          gh release download v1.0.10 -D release-assets
+          test "$GITHUB_REF" = refs/heads/main || test "$GITHUB_REF" = refs/heads/release/pypi
+          test "$GITHUB_SHA" = "$(gh api repos/decryptus/atraxis/branches/main --jq .commit.sha)"
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          gh api "repos/decryptus/atraxis/releases/tags/v$version" > release-metadata.json
+          gh api "repos/decryptus/atraxis/git/ref/tags/v$version" > release-ref.json
+          gh release download "v$version" -D release-assets
           python scripts/promote-pypi.py --stage
           echo "pending=$(find pypi-upload -type f | wc -l)" >> "$GITHUB_OUTPUT"
       - name: Install and check the release wheel outside the checkout
+        if: github.event_name != 'pull_request'
         run: |
           python -m venv "$RUNNER_TEMP/verified"
           "$RUNNER_TEMP/verified/bin/pip" install release-assets/*.whl
           cd "$RUNNER_TEMP"
           verified/bin/pip check
           verified/bin/atraxis --help
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: verified-release
+          path: |
+            release-assets/
+            release-metadata.json
+            release-ref.json
+          retention-days: 2
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request' && steps.stage.outputs.pending != '0'
         with:
@@ -55,7 +73,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: prepare
-    if: needs.prepare.outputs.pending != '0' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/publish-pypi-1.0.10') && github.event_name != 'pull_request'
+    if: needs.prepare.outputs.pending != '0' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/pypi') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: pypi
@@ -81,6 +99,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-release
+          path: .
       - name: Compare both registry downloads and install the indexed wheel
         run: |
           set -euo pipefail
@@ -89,30 +111,10 @@ jobs:
             python scripts/promote-pypi.py --verify && break
           done
           python scripts/promote-pypi.py --verify
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           python -m venv "$RUNNER_TEMP/registry"
           cd "$RUNNER_TEMP"
-          for delay in 0 10 20 40; do
-            sleep "$delay"
-            registry/bin/pip install --no-cache-dir --index-url https://pypi.org/simple --only-binary atraxis 'atraxis==1.0.10' && break
-          done
+          registry/bin/pip install --no-cache-dir --index-url https://pypi.org/simple --only-binary atraxis "atraxis==$version"
           registry/bin/pip check
-          registry/bin/python -c "from importlib.metadata import version; assert version('atraxis') == '1.0.10'"
+          registry/bin/python -c "from importlib.metadata import version; assert version('atraxis') == '$version'"
           registry/bin/atraxis --help
-  check-registry-image:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 8e51fa15fa9c9348d8d253ac300ba90493ecf97f
-          persist-credentials: false
-      - name: Exercise the exact Docker Hub image on a fresh runner
-        run: |
-          set -euo pipefail
-          digest=sha256:f75291bd5666e285a35550ad1fa39a4c2ee5b3916c877742f32fbb7633ebba4e
-          image=decryptus/atraxis:1.0.7
-          docker pull --platform linux/amd64 "$image"
-          docker image inspect "$image" --format '{{json .RepoDigests}}' | jq -e --arg ref "decryptus/atraxis@$digest" 'index($ref) != null'
-          docker tag "$image" atraxis:test
-          python deploy/docker/check-image.py
