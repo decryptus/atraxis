@@ -83,7 +83,7 @@ Monit-Docker and CertLord adapters require neither Covenant nor Prometheus.
 ## Container image
 
 See the [Docker image guide](docs/docker-image.md) for image availability,
-configuration, persistent state and TLS. Pull the published Linux amd64 image with `docker pull decryptus/atraxis:1.0.7`.
+configuration, persistent state and TLS. Pull the published Linux amd64 image with `docker pull decryptus/atraxis:1.0.11`.
 The [full Compose installation](docs/docker-compose.md) downloads Atraxis, Atropos
 and NGINX images, including the optional execution/simulation worker profiles.
 

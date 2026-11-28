@@ -81,3 +81,16 @@ jobs:
       - name: Publish the exact tested image
         if: (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/release/dockerhub')
         run: python deploy/docker/release.py atraxis --image atraxis:test
+      - name: Pull and verify the published image
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/release/dockerhub')
+        env:
+          VERSION: ${{ steps.identity.outputs.version }}
+        run: |
+          set -euo pipefail
+          expected=$(docker image inspect atraxis:test --format '{{.Id}}')
+          image="decryptus/atraxis:$VERSION"
+          docker pull --platform linux/amd64 "$image"
+          test "$(docker image inspect "$image" --format '{{.Id}}')" = "$expected"
+          docker tag "$image" atraxis:test
+          python deploy/docker/check-image.py
+          docker image inspect "$image" --format '{{json .RepoDigests}}'

@@ -1,9 +1,9 @@
 # Run the Atraxis Docker image
 
 The Docker Hub target is [decryptus/atraxis](https://hub.docker.com/r/decryptus/atraxis).
-Version **1.0.7** is available for Linux amd64.
+Version **1.0.11** is available for Linux amd64.
 
-The Linux amd64 image contains Atraxis and `atropos-client[observations]==1.0.0`.
+The Linux amd64 image contains Atraxis and `atropos-client[observations]==1.0.6`.
 It provides the inventory/API/web service and CLI commands. The engine, ZEN,
 Auton server, Prometheus, Covenant and Textual terminal UI are not bundled.
 Direct Monit-Docker and CertLord connections need neither Prometheus nor Covenant.
@@ -12,8 +12,8 @@ Atropos remains an optional separately configured service for rule management.
 Pull the stable image and check its CLI:
 
 ```sh
-docker pull decryptus/atraxis:1.0.7
-docker run --rm --network none decryptus/atraxis:1.0.7 --help
+docker pull decryptus/atraxis:1.0.11
+docker run --rm --network none decryptus/atraxis:1.0.11 --help
 ```
 
 Use an exact version tag or digest in deployments. `latest`, `1` and `1.0` are
@@ -31,7 +31,7 @@ paths below `/var/lib/atraxis`. Empty sources explicitly report not ready.
 
 ```sh
 export ATRAXIS_CONFIG_DIR=/absolute/private/atraxis-config
-export ATRAXIS_VERSION=1.0.7
+export ATRAXIS_VERSION=1.0.11
 docker compose -f deploy/docker/compose.yml up -d
 ```
 
