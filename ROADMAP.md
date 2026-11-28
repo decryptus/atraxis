@@ -4,7 +4,7 @@ Updated 28 November 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
-## 1.0.11 — native Monit-Docker source authentication (qualification complete, publication in progress)
+## 1.0.11 — native Monit-Docker source authentication (published)
 
 Native `monit_docker` sources support explicit Basic, Bearer and anonymous read-only
 collection. Existing sources default to Basic; other adapters and inbound Atraxis
@@ -14,8 +14,11 @@ The source distribution is reduced to what is needed to build, install and run A
 Candidate 1.0.11rc1 passed G1 (four live sources), G2 (isolated cold recovery on
 a distinct host) and G3 (two-hour synthetic load and recovery). Original evidence
 was reviewed against the exact wheel digest. The final 1.0.11 package preserves
-that payload; GitHub, PyPI, Docker Hub and website publication are separate delivery
-steps. The existing pilot and registry Compose starter retain their current pins.
+that payload. The [GitHub release](https://github.com/decryptus/atraxis/releases/tag/v1.0.11),
+[PyPI package](https://pypi.org/project/atraxis/1.0.11/) and
+[Linux amd64 image](https://hub.docker.com/r/decryptus/atraxis/tags?name=1.0.11)
+are published; [atraxis.io](https://atraxis.io/) reflects the release in both languages.
+The existing pilot and registry Compose starter retain their current pins.
 See the [release notes](docs/releases/1.0.11.md).
 
 ## 1.0.10 — Sonicprobe maintenance (published)
