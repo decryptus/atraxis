@@ -5,7 +5,7 @@
 **One console to inspect containers, certificates and metrics, then prepare and
 test automation rules through the independent Atropos service.**
 
-Atraxis **1.0.10** runs on your own infrastructure. It provides authenticated web,
+Atraxis **1.0.11** runs on your own infrastructure. It provides authenticated web,
 command-line and Textual interfaces, with access scoped to your organizations and
 resources. It distinguishes fresh observations, retained history and unavailable
 sources instead of treating unknown values as zero.
@@ -66,18 +66,16 @@ inventory and rule-management interfaces.
 
 ## Release 1.0
 
-The published stable package remains **1.0.10**. This `main` checkout is
-**1.0.11rc1**, available as a [GitHub prerelease](https://github.com/decryptus/atraxis/releases/tag/v1.0.11rc1)
-while operational qualification is pending. Its optional `rules` extra pins
-**atropos-client 1.0.6**. It is not a stable PyPI or Docker Hub release; the
-installation commands below continue to select the published versions.
-See the [candidate notes](docs/releases/1.0.11rc1.md) for its scope and limits.
+Atraxis **1.0.11** adds explicit Basic, Bearer-token and anonymous authentication
+for native Monit-Docker sources. Its optional `rules` extra pins
+**atropos-client 1.0.6**. See the [release notes](docs/releases/1.0.11.md)
+for compatibility and upgrade limits.
 
 `1.0.0` is the first stable Atraxis package for the documented reference profile.
 See [supported configurations, limits and upgrades](docs/v1.0.md). Atropos engine and client are independently published as
 [`atraxis-atropos`](https://pypi.org/project/atraxis-atropos/) and
-[`atropos-client`](https://pypi.org/project/atropos-client/). Published Atraxis 1.0.10
-pins client **1.0.0**; the original 1.0.0 archives retain **0.1.0a10**. The engine
+[`atropos-client`](https://pypi.org/project/atropos-client/). Published Atraxis 1.0.11
+pins client **1.0.6**; the original 1.0.0 archives retain **0.1.0a10**. The engine
 is installed in its own environment. See the
 [component compatibility note](docs/v1.0.md#current-atropos-publication). Direct
 Monit-Docker and CertLord adapters require neither Covenant nor Prometheus.
@@ -91,16 +89,16 @@ and NGINX images, including the optional execution/simulation worker profiles.
 
 ## Install from PyPI
 
-Use Python 3.11, 3.12 or 3.13 with the system libmagic library installed.
+Use Python 3.11 through 3.15 with the system libmagic library installed.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install atraxis==1.0.10
+python -m pip install atraxis==1.0.11
 atraxis --help
 ```
 
-The [Atraxis package on PyPI](https://pypi.org/project/atraxis/1.0.10/) provides the supervision platform. For the interactive installer, see the [setup guide](docs/setup.md#guided-preparation-in-the-terminal).
+The [Atraxis package on PyPI](https://pypi.org/project/atraxis/1.0.11/) provides the supervision platform. For the interactive installer, see the [setup guide](docs/setup.md#guided-preparation-in-the-terminal).
 
 ## Install from source
 
@@ -109,7 +107,7 @@ To install the same release from its Git tag:
 ```sh
 git clone https://github.com/decryptus/atraxis.git
 cd atraxis
-git checkout v1.0.10
+git checkout v1.0.11
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
@@ -132,7 +130,7 @@ A three-minute tour of Docker monitoring, cron and serve modes, and the web and 
 
 Before upgrading a non-loopback listener, configure the [trusted proxy addresses](docs/releases/1.0.4.md#upgrade-behind-a-proxy).
 
-Atraxis 1.0.10 is stable for its documented reference profile, under GNU GPL version 3. It provides read-only HTTP collection, an in-memory inventory, an authenticated API and an optional web rule workbench. Readiness requires current observations from every configured source. The public demo remains experimental and read-only; the stable package does not imply a hosted production service, arbitrary deployment qualification or high availability.
+Atraxis 1.0.11 is stable for its documented reference profile, under GNU GPL version 3. It provides read-only HTTP collection, an in-memory inventory, an authenticated API and an optional web rule workbench. Readiness requires current observations from every configured source. The public demo remains experimental and read-only; the stable package does not imply a hosted production service, arbitrary deployment qualification or high availability.
 
 A [remote rule service](docs/rule-remote.md), [local rule operator CLI/TUI](docs/rule-console.md) and [rule API integration](docs/rule-lifecycle.md) now support scoped drafts, tests and explicit active versions through an independent Atropos service. Atraxis contains no rule engine or rule storage. Rule control remains separate from inventory collection and executes no interventions.
 
@@ -184,7 +182,7 @@ optional Prometheus → Alertmanager path.
 | [monit-docker](https://github.com/decryptus/monit-docker) · [Website](https://www.monit-docker.com/) | Container monitoring and autonomous local actions | To observe Docker resources |
 | [CertLord](https://github.com/decryptus/certlord) · [Website](https://atraxis.io/certlord.html) | TLS certificate issuance, renewal and deployment | To observe managed certificates |
 | [Atropos](https://github.com/decryptus/atropos) · [Engine package](https://pypi.org/project/atraxis-atropos/) | Rule lifecycle, permissions, persistence and guarded workflows | For the optional rule features; separate service |
-| [atropos-client](https://github.com/decryptus/atropos/tree/main/client) · [Package](https://pypi.org/project/atropos-client/1.0.0/) | Python transport to the Atropos API | For rule consumers; respect each application's version pin |
+| [atropos-client](https://github.com/decryptus/atropos/tree/main/client) · [Package](https://pypi.org/project/atropos-client/1.0.6/) | Python transport to the Atropos API | For rule consumers; respect each application's version pin |
 | [Covenant](https://github.com/decryptus/covenant) | Export observations and numeric metrics | Optional; required for the two complete inventory adapters through Prometheus |
 | [Prometheus](https://prometheus.io/) | Collect/store metrics and evaluate alert rules | Optional; required when choosing a Prometheus source adapter |
 | [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) | Group, route and deliver notifications | Optional metric/workflow notification path |

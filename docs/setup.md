@@ -3,7 +3,7 @@
 For the complete order of installation, access provisioning and maintenance, use
 the [operator journey](operator-journey.md).
 
-Use Python 3.11, 3.12 or 3.13 and install the native `libmagic` dependency, then install
+Use Python 3.11 through 3.15 and install the native `libmagic` dependency, then install
 Atraxis as described in the [runtime guide](../docs-runtime.md). `setup` prepares
 a starter configuration. `doctor` explains configuration and source-read problems.
 Neither command starts a daemon, creates account permissions or submits an
@@ -180,11 +180,11 @@ In the installer account’s virtual environment, install the published package 
 the terminal and TLS dependencies, then launch the wizard.
 
 ```sh
-python -m pip install 'atraxis[textual,installer]==1.0.10'
+python -m pip install 'atraxis[textual,installer]==1.0.11'
 atraxis install-wizard
 ```
 
-Native deployments use the installed 1.0.10 package. Guided Compose and the
+Native deployments use the installed 1.0.11 package. Guided Compose and the
 [registry Compose starter](docker-compose.md) both deploy the published 1.0.7
 image. The guided installer pins its SHA-256 digest. The trusted proxy must overwrite
 `X-Forwarded-For` with `$remote_addr`; see the
@@ -250,7 +250,7 @@ the operator provisions DNS, certificate trust and source permissions in advance
 | Method | Host prerequisites | What starts |
 | --- | --- | --- |
 | Docker Compose | Linux amd64, a local rootful Docker Engine without user namespace remapping, Docker Compose 2.24+ and existing access to the local socket | Two digest-pinned containers, Atraxis and its HTTPS proxy. The host account UID/GID reads private bind mounts. The web container must be able to reach every source. A host loopback URL resolves inside its own network namespace. |
-| Native systemd | Debian/Linux with Python 3.11–3.13, Atraxis installed in the wizard's persistent Python environment, and an active systemd user manager | One enabled user service runs Atraxis directly with TLS. No Docker or Nginx is required. For unattended boot the administrator enables lingering for the dedicated account. |
+| Native systemd | Debian/Linux with Python 3.11–3.15, Atraxis installed in the wizard's persistent Python environment, and an active systemd user manager | One enabled user service runs Atraxis directly with TLS. No Docker or Nginx is required. For unattended boot the administrator enables lingering for the dedicated account. |
 
 The wizard writes a salted login hash for both deployment methods. Source
 credentials remain private files. Use a fresh installation name. Deployment paths

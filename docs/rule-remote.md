@@ -7,8 +7,8 @@ The original `atraxis serve` inventory daemon remains read-only and independent.
 
 ## Install the optional client
 
-Atraxis 1.0.1 installs the published
-`atropos-client[observations]==1.0.0` from PyPI with its optional `rules` extra:
+Atraxis 1.0.11 installs the published
+`atropos-client[observations]==1.0.6` from PyPI with its optional `rules` extra:
 
 ```sh
 python -m pip install '.[rules]'
@@ -18,7 +18,7 @@ python -m pip check
 This installs the client without the `atraxis-atropos` engine or its ZEN runtime.
 Install and start the engine separately in its own environment; see the
 [Atropos service guide](https://github.com/decryptus/atropos/blob/main/docs/user/rule-service.md).
-Use the matched engine/client 1.0.0 pair for this checkout.
+Use the matched engine/client 1.0.6 pair for this checkout.
 
 The already published Atraxis **1.0.0** still pins client **0.1.0a10**. When using
 that release tag, retain its original source installation:

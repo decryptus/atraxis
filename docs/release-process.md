@@ -113,9 +113,12 @@ Only aggregate results may be published; capture contents stay private.
 
 ## Implementation status
 
-- Implemented: generic `X.Y.ZrcN` candidates published on merge, automatic G3 on
-  the exact candidate wheel with `g3-evidence.json`.
-- In review: stable publication from a payload-equivalent final build (schema 2
-  manifest, `main` or `stable/X.Y.Z` base, no per-version workflow edits).
-- Pending: G1/G2 through the `decryptus/deploy` qualification commands. Until they
-  exist, G1 and G2 need reviewed evidence produced to this contract.
+- Generic candidates, automatic G3 and schema-2 stable publication are implemented.
+- G1 for 1.0.11rc1 is a reviewed administrator observation through a versioned,
+  root-owned Deploy recipe. Its original run identity is retained; it is not
+  represented as a GitHub qualification run.
+- G2 for the same wheel passed through the closed Deploy export/recheck commands
+  and an isolated GitHub runner. Original aggregate G1/G2 evidence and checksums
+  were retained; private capture contents were removed from the runner.
+- All three records were reviewed for the 1.0.11 manifest. This closes the gates
+  for that candidate without authorizing a pilot upgrade or future candidates.
