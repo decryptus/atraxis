@@ -103,13 +103,13 @@ does not extend to other projects or authorize deleting stored data.
 
 - Follow [the release process](docs/release-process.md). Merging, building a
   candidate, operational qualification and stable publication are separate steps.
-- Merge a development PR when the required PR workflows pass and the owner has
-  reviewed it. Do not require operational recovery, endurance or live-source runs
+- Merge authorized development PRs under the "Merging authorized work"
+  policy below. Do not require operational recovery, endurance or live-source runs
   for a merge, and never treat a merge as authorization to publish or deploy.
 - Release candidates use `X.Y.ZrcN` and are published as GitHub prereleases from
-  the exact tested CI archives, never rebuilt. Merging the reviewed PR that sets a
-  candidate version is the explicit request to publish that prerelease; nothing
-  else publishes automatically. Candidates are not uploaded to PyPI or Docker Hub.
+  the exact tested CI archives, never rebuilt. Publishing that prerelease requires
+  applicable explicit owner authorization; an automatic merge alone does not grant
+  it. Candidates are not uploaded to PyPI or Docker Hub.
 - Bind every qualification record (G1 live sources, G2 cold recovery on a distinct
   host, G3 endurance) to the candidate wheel SHA-256. Never fabricate, hand-edit or
   reuse evidence produced for a different wheel payload.
@@ -259,6 +259,31 @@ Write every commit as `decryptus <decryptus@users.noreply.github.com>`, as both 
   expanded/collapsed state and preserve keyboard and screen-reader navigation.
 - Preserve adequate touch targets, contrast and visible focus. Check the
   resulting buttons and menu at phone widths and with enlarged text.
+
+## Merging authorized work
+
+- Owner decision, November 30, 2026: for work the user requested or already
+  authorized, review the final diff and merge once the required CI checks pass,
+  without asking the user to say "merge" again. The agent performs the code review;
+  a separate owner review is not required by these instructions.
+- Verify checks against the current PR head. If a change legitimately has no CI
+  checks, perform the relevant validation and merge without inventing a CI gate.
+  Missing expected checks, pending or failed checks are not a passing result.
+- Respect GitHub branch protections, required external reviews, merge queues and
+  the repository's merge strategy. Never bypass them, dismiss a blocking review
+  or disable checks to obtain a merge.
+- Fix routine failures within the authorized scope and rerun affected checks.
+  Ask for a decision only for an unresolved blocker, a scope change or a material
+  risk that is not already covered by the user's authorization. Respect an
+  explicit request to pause or to obtain approval before merging.
+- After merging, report the PR/commit and validation result in the conversation;
+  do not send an extra approval request for the completed merge.
+- This permission covers merging only. Releases (including candidates), store
+  submissions, deployments and infrastructure-batch execution remain subject to
+  their existing authorization and qualification requirements. Reuse applicable
+  authorization already given; do not request it again. An automatic merge is
+  not a new authorization for these operations. Before merging, account for
+  automatic publication/deployment triggers and obtain any missing authorization.
 
 ## English source language and translation gates (where applicable)
 
