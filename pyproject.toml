@@ -17,6 +17,13 @@ installer = ["cryptography==50.0.2", "legacycrypt; python_version >= '3.13'"]
 textual = ["dwho[textual]==0.3.70"]
 rules = ["atropos-client[observations]==1.0.6"]
 
+[project.urls]
+Homepage = "https://atraxis.io/"
+Documentation = "https://github.com/decryptus/atraxis/blob/main/docs/README.md"
+Source = "https://github.com/decryptus/atraxis"
+Changelog = "https://github.com/decryptus/atraxis/releases"
+Issues = "https://github.com/decryptus/atraxis/issues"
+
 [project.scripts]
 atraxis = "atraxis.cli:main"
 
