@@ -16,6 +16,7 @@ For installation and operation, return to :doc:`/index`.
    /docs/release-stable
    /docs/releases/1.0.1
    /docs/releases/1.0.12rc1
+   /docs/releases/1.1.0rc1
    /docs/releases/1.0.11
    /docs/releases/1.0.11rc1
    /docs/releases/1.0.10
