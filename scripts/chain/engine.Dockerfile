@@ -1,4 +1,4 @@
-FROM python:3.12.16-slim-trixie@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 RUN apt-get update && apt-get install --no-install-recommends -y libmagic1 redis-server \
     && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --no-create-home acceptance
 COPY .acceptance/engine /engine

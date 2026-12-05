@@ -1,5 +1,5 @@
 {
-  "base_image": "python:3.12.16-slim-trixie@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159",
+  "base_image": "python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
   "build": {
     "packaging": "26.3",
     "pip": "25.0.1",
@@ -46,7 +46,7 @@
       "Mako": "1.4.3",
       "MarkupSafe": "3.0.4",
       "PyJWT": "2.15.1",
-      "PyYAML": "6.0.3",
+      "PyYAML": "6.0.4",
       "Unidecode": "1.2.0",
       "atraxis": "1.0.11",
       "atropos-client": "1.0.6",

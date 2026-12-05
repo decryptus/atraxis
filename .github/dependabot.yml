@@ -4,6 +4,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # These inputs also live in custom Compose version/hash locks. Dependabot
+    # cannot synchronize those files. An agent must prepare one coherent PR;
+    # check-version-coherence.py blocks partial changes. Security alerts remain
+    # configured separately; ignored automatic fixes still require triage.
+    ignore:
+      - dependency-name: "dwho"
+      - dependency-name: "httpdis"
+      - dependency-name: "sonicprobe"
+      - dependency-name: "PyYAML"
+      - dependency-name: "cryptography"
+      - dependency-name: "atropos-client"
   - package-ecosystem: pip
     directory: /tools/brand
     schedule:
@@ -16,8 +27,9 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # Update all Dockerfiles, Compose base and observed image identities in
+      # one reviewed PR. Do not generate isolated Python image updates.
       - dependency-name: "python"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
