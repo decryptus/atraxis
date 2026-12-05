@@ -1,6 +1,6 @@
 # Atraxis
 
-![Atraxis](assets/brand/svg/atraxis-logo-horizontal.svg)
+![Atraxis](https://raw.githubusercontent.com/decryptus/atraxis/main/assets/brand/svg/atraxis-logo-horizontal.svg)
 
 **One console to inspect containers, certificates and metrics, then prepare and
 test automation rules through the independent Atropos service.**
@@ -15,7 +15,7 @@ sources instead of treating unknown values as zero.
 
 ## How it fits together
 
-![Atraxis architecture: arrows point from the caller to the service it queries or calls. Direct inventory collection and the optional Covenant/Prometheus route are shown separately.](assets/diagrams/atraxis-architecture.svg)
+![Atraxis architecture: arrows point from the caller to the service it queries or calls. Direct inventory collection and the optional Covenant/Prometheus route are shown separately.](https://raw.githubusercontent.com/decryptus/atraxis/main/assets/diagrams/atraxis-architecture.svg)
 
 **Arrows show who calls whom.** Atraxis reads the configured Monit-Docker and
 CertLord APIs directly. Alternatively, Atraxis queries Prometheus; Prometheus
@@ -232,7 +232,7 @@ See the [Textual guide](docs/textual.md) for installation, navigation and operat
 
 The capture below shows the actual interface with synthetic demonstration data.
 
-![Atraxis rule workbench with synthetic demonstration data](docs/images/textual-rules.png)
+![Atraxis rule workbench with synthetic demonstration data](https://raw.githubusercontent.com/decryptus/atraxis/main/docs/images/textual-rules.png)
 
 ## Web inventory
 
