@@ -1,6 +1,6 @@
 # Installation preparation core
 
-This implementation candidate is the first stage of guided Atraxis installation.
+This development implementation provides guided installation and reviewed maintenance.
 The engine backs the [Textual preparation wizard](setup.md#guided-preparation-in-the-terminal). The explicit host-authorized deployment methods are described in the operator guide. Existing `setup`/Compose behavior is unchanged.
 The preparation-only bundle is not a daemon configuration. Deployment produces a separate runnable configuration in the new site directory.
 
@@ -159,7 +159,7 @@ The CI core suite installs the explicit extra on Python 3.11–3.13. Package CI
 also installs it from the built wheel before the source-archive suite. Existing
 installed-CLI checks still exercise the default wheel separately.
 
-Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Existing-engine connection and the YAML batch entry point reuse this engine. Remaining work includes new-engine provisioning, upgrades and recovery. Keep the
+Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Existing-engine connection and the YAML batch entry point reuse this engine. Reviewed upgrade, rollback and recovery are described below. New-engine provisioning remains future work. Keep the
 roadmap, operator docs, package/image publication, websites and demos aligned when
 those stages become qualified releases. This candidate requires review before
 merge and does not publish or deploy anything.

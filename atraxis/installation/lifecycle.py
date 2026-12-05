@@ -95,6 +95,7 @@ def checked(engine, root, name, login):
     mode = metadata['mode']
     require(mode in engine.deployment_modes, 'deployment_denied', 'destination')
     login_matches(login, files['users.htpasswd'])
+    runtime.verify(metadata['runtime'])
     directory = deployment.host_directory(root, name)
     # Only the generated reference configuration is supported. Extra databases,
     # account profiles, journals and custom units are refused, never dropped.
@@ -118,7 +119,6 @@ def checked(engine, root, name, login):
     secrets = {s.source_id: decode(files[f'source-{s.source_id}.json']) for s in plan.sources}
     cas = {s.source_id: files[f'source-{s.source_id}.ca.pem'] for s in plan.sources}
     login, secrets, cas = engine.validate_materials(plan, login, secrets, files['server.crt'], files['server.key'], cas)
-    runtime.verify(metadata['runtime'])
     return plan, metadata, files, secrets, cas
 
 

@@ -1,4 +1,4 @@
-"""Internal preparation API shared by future UI/batch callers; not an installer CLI."""
+"""Host-confined preparation and validation shared by terminal, batch and maintenance."""
 import hashlib
 import json
 import socket
