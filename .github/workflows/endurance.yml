@@ -94,6 +94,7 @@ jobs:
           "$RUNNER_TEMP/g3-installed/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v 2>&1 | tee "$GITHUB_WORKSPACE/acceptance-artifacts/installed-core.log"
       - name: Run two-hour saturation and recovery after the complete short gate
         if: steps.profile.outputs.profile != 'targeted'
+        id: full_endurance
         timeout-minutes: 145
         env:
           AUTON_TEST_SOURCE: ${{ github.workspace }}/.auton-source
@@ -107,6 +108,7 @@ jobs:
           G3_PROFILE: ${{ steps.profile.outputs.profile }}
           G3_SHORT_CHAIN_OUTCOME: ${{ steps.short_chain.outcome }}
           G3_INSTALLED_CORE_OUTCOME: ${{ steps.installed_core.outcome }}
+          G3_FULL_ENDURANCE_OUTCOME: ${{ steps.full_endurance.outcome }}
         run: |
           g3_record_command=endurance
           if [ "$G3_PROFILE" = targeted ]; then g3_record_command=targeted; fi

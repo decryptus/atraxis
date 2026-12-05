@@ -19,7 +19,8 @@ HEX_COMMIT = re.compile(r'[0-9a-f]{40}')
 INSTALLER_PREFIX = 'atraxis/installation/'
 # Image, dependency and qualification recipe changes require a fresh endurance run.
 SERVICE_INPUTS = ('Dockerfile', 'scripts/chain', 'scripts/network', 'container_tests',
-                  'scripts/qualification', '.github/workflows/endurance.yml')
+                  'scripts/qualification', 'scripts/prepare-stable-release.py',
+                  '.github/workflows/endurance.yml')
 DECISION_FILE = 'g3-decision.json'
 BASELINE_DIRECTORY = 'g3-baseline'
 ASSET_LIMIT = 32 * 1024 * 1024

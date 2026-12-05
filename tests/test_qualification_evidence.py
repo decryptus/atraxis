@@ -17,7 +17,8 @@ _SPEC.loader.exec_module(_MODULE)
 TAG = 'v1.0.12rc1'
 COMMIT = 'b' * 40
 RUN = {'GITHUB_REPOSITORY': 'decryptus/atraxis', 'GITHUB_WORKFLOW': 'two-hour container endurance',
-       'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
+       'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1',
+       'G3_SHORT_CHAIN_OUTCOME': 'success', 'G3_FULL_ENDURANCE_OUTCOME': 'success'}
 
 
 class CandidateFixture(unittest.TestCase):
@@ -137,6 +138,14 @@ class EnduranceEvidenceTests(CandidateFixture):
         self.record(dict(phase='complete', report=self.report))
         with self.assertRaisesRegex(ValueError, '^installed_candidate_record_required$'):
             self.evidence()
+
+    def test_completed_report_cannot_hide_a_failed_or_missing_workflow_step(self):
+        self.record(dict(phase='complete', report=self.report))
+        for key in ('G3_SHORT_CHAIN_OUTCOME', 'G3_FULL_ENDURANCE_OUTCOME'):
+            for value in ('failure', 'skipped', '', 'cancelled'):
+                with self.subTest(key=key, value=value), patch.dict(os.environ, RUN | {key: value}):
+                    result = _MODULE.endurance_evidence(self.assets, TAG, self.artifacts, COMMIT)
+                    self.assertEqual(result['status'], 'failed')
 
     def test_evidence_requires_the_producing_run_identity(self):
         self.record(dict(phase='complete', report=self.report))

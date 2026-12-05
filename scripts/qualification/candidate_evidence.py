@@ -102,7 +102,8 @@ def endurance_evidence(assets, tag, artifacts, commit):
         and isinstance(report.get('completed_rounds'), int)
         and 0 < report['completed_rounds'] <= ENDURANCE_MAX_ROUNDS
         and report.get('recovery_verified') is True
-        and os.environ.get('G3_SHORT_CHAIN_OUTCOME', 'success') == 'success')
+        and os.environ.get('G3_SHORT_CHAIN_OUTCOME') == 'success'
+        and os.environ.get('G3_FULL_ENDURANCE_OUTCOME') == 'success')
     evidence = dict(schema=EVIDENCE_SCHEMA, gate='G3', candidate=candidate, run=actions_run(),
                     status='passed' if passed else 'failed', profile='full')
     if isinstance(report, dict):
