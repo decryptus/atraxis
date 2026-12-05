@@ -113,9 +113,19 @@ class GuidedEngineTests(WebEngineFixture):
                         process.wait(timeout=15)
             self.addCleanup(stop)
             engine = Engine(policy(url), root, deployment_modes=('systemd',), connection=self.connection)
-            with patch.object(deployment, 'preflight'), patch.object(deployment, 'start', side_effect=launch):
-                engine.prepare(serialize(doc), login=LOGIN, source_credentials={'monit': LOGIN},
-                    certificate=cert, private_key=key, source_cas={'monit': ca}, deployment='systemd')
+            original_check = Connection.check
+            attempts = []
+            def uncertain_after_start(connection):
+                attempts.append(True)
+                if len(attempts) == 2:
+                    raise InstallError('engine_unavailable', 'engine')
+                return original_check(connection)
+            with patch.object(deployment, 'preflight'), patch.object(deployment, 'start', side_effect=launch), \
+                 patch.object(Connection, 'check', uncertain_after_start):
+                with self.assertRaisesRegex(InstallError, 'startup_uncertain'):
+                    engine.prepare(serialize(doc), login=LOGIN, source_credentials={'monit': LOGIN},
+                        certificate=cert, private_key=key, source_cas={'monit': ca}, deployment='systemd')
+            self.assertEqual(len(attempts), 2)
             directory = Path(folder) / doc['name']
             before = {p.name: p.read_bytes() for p in directory.iterdir()}
             audit = self.clients['alice'].audit('cpu')
