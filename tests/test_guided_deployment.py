@@ -81,3 +81,22 @@ class DeploymentTests(unittest.TestCase):
                     private_key=key, source_cas={'monit': ca}, deployment='systemd')
             self.assertTrue(result['services_started'])
             self.assertGreaterEqual(len(seen), 2)
+
+    def test_engine_connection_is_explicit_and_mounts_only_private_client_files(self):
+        from types import SimpleNamespace
+        from atraxis.installation.connection import CONNECTION_FILES
+        doc = dict(plan(), atropos=True)
+        with self.assertRaisesRegex(InstallError, 'deployment_denied'):
+            Engine(policy()).preview(serialize(doc))
+        files = deployment.render('compose', parse(doc), LOGIN, Path('/srv/atraxis/pilot'),
+                                  connection=SimpleNamespace(editing=False))
+        config = json.loads(files['atraxis.yml'])
+        self.assertEqual(config['general']['rules_web_file'], 'web-rules.yml')
+        self.assertNotIn('rules_web_origin', config['general'])
+        compose = json.loads(files['compose.yaml'])
+        mounts = {v['source'] for v in compose['services']['web']['volumes']}
+        self.assertTrue({'./' + name for name in CONNECTION_FILES} <= mounts)
+        self.assertEqual(set(compose['services']), {'web', 'tls'})
+        for document in (dict(plan(), atropos='yes'), dict(plan(), atropos=1)):
+            with self.assertRaises(InstallError):
+                parse(document)

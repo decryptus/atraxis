@@ -1,0 +1,15 @@
+# Development guided installer. Keep this file private (0600).
+# Review first: atraxis install --plan installation.yml
+version: 1
+deployment: systemd
+plan:
+  version: 1
+  name: site
+  listen_address: 127.0.0.1
+  listen_port: 8443
+  server_name: console.example.test
+  atropos: true
+  sources:
+    - source_id: monit
+      kind: monit_docker
+      origin: https://monit.example.test

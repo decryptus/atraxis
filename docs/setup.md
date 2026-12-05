@@ -273,3 +273,105 @@ Atropos and the rule engine.
 If a check fails, use the field and error code to correct the input or the host
 policy. Restart after a policy change. For a failed or uncertain write, inspect
 the private destination before retrying. An existing directory is never reused.
+
+### Connect an existing independent Atropos service (development)
+
+This addition is implemented on the development branch; the published 1.0.11
+wizard does not include it. Install the tested development package with
+`[installer,textual,rules]` for native use. Atropos remains a separately operated
+service: this wizard neither installs its engine nor opens its databases.
+
+The host policy may add an `atropos` object:
+
+```json
+{
+  "origin": "https://192.0.2.20:8443",
+  "subject": "operator",
+  "organization": "example",
+  "rule": "inspection",
+  "revision": "0123456789abcdef0123456789abcdef",
+  "editing": false
+}
+```
+
+Place this object under `atropos` alongside the existing `listeners`, `networks`
+and `sources`. Supply private `engine.token` and `engine.ca.pem` files in
+`/etc/atraxis/installer`, with the same ownership and mode `0600` as the other
+host files. The engine address must be an explicit IP covered by host `networks`,
+with a certificate containing that IP in its SAN. DNS engine endpoints are
+currently refused: the independent client's transport does not expose a pinned
+DNS connection. Source hostnames retain the existing DNS-pinning checks.
+
+Provision the token, subject, organization and read rights **in Atropos** first.
+Choose an existing rule and its exact revision as the read-permission check.
+The wizard offers **Connect the host-approved Atropos engine**, initially off.
+The review shows the endpoint, identity, organization, revision and editing mode.
+Application reads that exact revision using the independent API client before
+writing the installation, then checks again after HTTPS readiness.
+
+With `editing: false`, rule browsing is read-only. With `editing: true`, the
+existing browser editing and lifecycle forms are exposed at the exact reviewed
+HTTPS origin. Atropos still checks each operation's current rights; the successful
+read probe does not establish create, test, activate or intervention permission.
+Neither mode creates a grant, saves/tests/activates a rule, starts a worker or
+submits an intervention during installation. A pre-existing engine continues its
+own independently configured operation; connecting it does not pause it.
+
+### Non-interactive guided installation (development)
+
+`atraxis install` uses the same engine, fixed host policy, TLS materials, source
+probes and deployment methods as the terminal. It accepts a private UTF-8 YAML
+file (mode `0600`, owned by the installer, regular and not linked):
+
+```yaml
+version: 1
+deployment: systemd  # prepare, systemd or compose; must be host-authorized
+plan:
+  version: 1
+  name: site
+  listen_address: 127.0.0.1
+  listen_port: 8443
+  server_name: console.example.test
+  atropos: true       # optional; requires the separate host-owned connection
+  sources:
+    - source_id: monit
+      kind: monit_docker
+      origin: https://monit.example.test
+```
+
+Review offline with `atraxis install --plan installation.yml`. It prints the
+selected components and a `review_sha256`, with `status: unverified`; it makes no
+network request and starts no service. Separately prepare a private credentials
+YAML file with exactly `login: {username, password}` and
+`source_credentials: {<source-id>: {username, password}}`. Never put passwords or
+tokens on the command line. Supply values as quoted scalars; aliases and duplicate
+keys are refused. The existing minimum login password length is 16 characters.
+
+Apply the reviewed input explicitly:
+
+```sh
+atraxis install --plan installation.yml --apply \
+  --review-sha256 <digest-from-review> --credentials-file credentials.yml
+```
+
+A changed plan or host TLS/engine material invalidates the digest. This is a
+local review consistency check, not an authorization token: all host authority,
+credentials, certificates, source and engine checks run again when applying.
+Plan input is limited to 16 KiB and eight YAML levels; credentials to 256 KiB.
+Unknown keys, unsupported versions, aliases, duplicates, implicit schema type
+conversions and oversized inputs fail before application. JSON reports use exit
+0 for success and 2 for refusal/failure. `prepared` means files only; `ready`
+requires service startup and authenticated HTTPS readiness.
+
+| Diagnostic | Action |
+| --- | --- |
+| `review_changed` | Review the current plan and host materials again. |
+| `engine_client_missing` | Install the matching `rules` extra in the installer/native environment. |
+| `engine_access_denied` | Check token-to-subject/organization mapping and read permission for the exact revision in Atropos. |
+| `engine_unavailable` | Check the independent service, endpoint, certificate SAN/expiry and configured CA; the client deliberately does not expose remote error bodies. |
+| `engine_revision_unavailable` | The exact revision is missing or outside the current read scope; verify it in Atropos. |
+| `engine_invalid_response` | Check the supported client/service contracts and exact rule revision. |
+| `startup_uncertain` | Inspect the manager and private site before any retry; services may already be running. |
+
+TLS, access and source checks are point-in-time results. No error triggers an
+automatic retry, rollback, cleanup or permission change.

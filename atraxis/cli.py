@@ -12,6 +12,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     from atraxis.setup import add_parser as add_setup
     from atraxis.doctor import add_parser as add_doctor
+    from atraxis.installation.batch import add_parser as add_install
+    add_install(commands)
     commands.add_parser('install-wizard', help='prepare a new installation interactively')
     add_setup(commands)
     add_doctor(commands)
@@ -45,6 +47,9 @@ def main(argv=None):
     from atraxis.configuration_commands import add_parser as add_sources_admin
     add_sources_admin(commands)
     options = parser.parse_args(argv)
+    if options.command == 'install':
+        from atraxis.installation.batch import main as install_main
+        return install_main(options)
     if options.command == 'install-wizard':
         from atraxis.installation.validation import InstallError
         try:

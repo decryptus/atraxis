@@ -20,9 +20,10 @@ ERROR_CODES = frozenset(('invalid_plan', 'invalid_name', 'invalid_port', 'invali
     'invalid_bundle', 'destination_exists', 'write_failed', 'publication_uncertain',
     'deployment_denied', 'manager_unavailable', 'deployment_failed', 'startup_uncertain',
     'port_unavailable', 'probe_failed', 'probe_timeout', 'source_unready', 'redirect_refused',
-    'authentication_failed', 'tls_failed', 'invalid_response', 'invalid_authority'))
+    'authentication_failed', 'tls_failed', 'invalid_response', 'invalid_authority', 'engine_client_missing', 'engine_access_denied',
+    'engine_unavailable', 'engine_revision_unavailable', 'engine_invalid_response', 'review_changed'))
 FIELDS = frozenset(('plan', 'name', 'listen_address', 'listen_port', 'server_name', 'sources',
-                    'credentials', 'tls', 'destination'))
+                    'credentials', 'tls', 'destination', 'engine'))
 
 
 class InstallError(ValueError):
@@ -135,17 +136,19 @@ class Plan:
     listen_port: int
     server_name: str
     sources: tuple[Source, ...]
+    atropos: bool = False
 
     def document(self):
-        return {'version': 1, 'name': self.name, 'listen_address': self.listen_address,
+        return {**({'atropos': True} if self.atropos else {}), 'version': 1, 'name': self.name, 'listen_address': self.listen_address,
                 'listen_port': self.listen_port, 'server_name': self.server_name,
                 'sources': [{'source_id': s.source_id, 'kind': s.kind, 'origin': s.origin} for s in self.sources]}
 
 
 def parse(document):
     try:
-        require(type(document) is dict and set(document) == PLAN_FIELDS)
+        require(type(document) is dict and PLAN_FIELDS <= set(document) <= PLAN_FIELDS | {'atropos'})
         require(type(document['version']) is int and document['version'] == 1)
+        require(type(document.get('atropos', False)) is bool)
         name = identifier(document['name'])
         bind = address(document['listen_address'])
         require(bind.version == 4, 'invalid_address', 'listen_address')
@@ -163,7 +166,7 @@ def parse(document):
             source = Source(identifier(row['source_id']), row['kind'], origin(row['origin']))
             require(source.source_id not in {s.source_id for s in sources})
             sources.append(source)
-        return Plan(name, str(bind), number, host, tuple(sources))
+        return Plan(name, str(bind), number, host, tuple(sources), document.get('atropos', False))
     except InstallError:
         raise
     except (TypeError, ValueError, KeyError, RecursionError):

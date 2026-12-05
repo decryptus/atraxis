@@ -20,7 +20,7 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: python -m pip install '.[textual,installer]' resvg-py
+      - run: python -m pip install '.[textual,installer,rules]' resvg-py
       - run: python scripts/check-test-collection.py --runner unittest textual_tests
       - run: python -m unittest discover -s textual_tests -v
       - run: python scripts/capture_textual.py --output /tmp/textual-captures --png

@@ -144,11 +144,18 @@ async def capture(output, png=False):
     plan = parse(dict(version=1, name='site', server_name='atraxis.example.test',
                       listen_address='127.0.0.1', listen_port=8443,
                       sources=[dict(source_id='monit', kind='monit_docker', origin=origin)]))
-    engine = Engine(Authority((origin,), ('192.0.2.0/24',)), deployment_modes=('compose', 'systemd'))
+    from atraxis.installation.connection import Connection
+    from test_installation import material
+    _, _, demo_ca = material()
+    connection = Connection('https://192.0.2.20:8443', 'operator', 'example',
+                            'inspection', 'a' * 32, False, b'x' * 43, demo_ca)
+    engine = Engine(Authority((origin,), ('192.0.2.0/24',)),
+                    deployment_modes=('compose', 'systemd'), connection=connection)
     wizard = InstallWizard(engine, plan, b'', b'', {'monit': b''})
     async with wizard.run_test(size=(92, 28)) as pilot:
         await pilot.pause()
-        from textual.widgets import Select
+        from textual.widgets import Select, Checkbox
+        wizard.query_one('#atropos', Checkbox).value = True
         wizard.query_one('#deployment', Select).value = 'systemd'
         await pilot.pause()
         save(wizard, output, 'installation-access', artifacts, png)

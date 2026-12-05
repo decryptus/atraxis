@@ -81,7 +81,7 @@ def _compose(plan, public_files):
     return {'name': 'atraxis-' + plan.name, 'services': {'tls': proxy, 'web': web}}
 
 
-def render(mode, plan, login, directory):
+def render(mode, plan, login, directory, *, connection=None):
     require(mode in MODES, 'deployment_denied', 'destination')
     if sys.version_info >= (3, 13):
         import legacycrypt as crypt
@@ -105,6 +105,13 @@ def render(mode, plan, login, directory):
                   listen_port=plan.listen_port if mode == 'systemd' else 9810)
     if mode == 'compose':
         config.update(behind_tls_proxy=True, trusted_proxy_networks=['127.0.0.1/32'])
+    if plan.atropos:
+        require(connection is not None, 'deployment_denied', 'engine')
+        from atraxis.installation.connection import CONNECTION_FILES
+        mounted.extend(sorted(CONNECTION_FILES))
+        config['rules_web_file'] = 'web-rules.yml'
+        if connection.editing:
+            config['rules_web_origin'] = f'https://{plan.server_name}:{plan.listen_port}'
     files['atraxis.yml'] = json.dumps(dict(general=config, sources=sources), indent=2).encode()
     if mode == 'compose':
         files['compose.yaml'] = json.dumps(_compose(plan, mounted), indent=2).encode()

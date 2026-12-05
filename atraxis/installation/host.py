@@ -31,7 +31,7 @@ def session():
     try:
         data = decode(_read(directory, 'policy.json', MAX_PLAN_BYTES))
         require(type(data) is dict and {'listeners', 'networks', 'sources'} <= set(data)
-                <= {'listeners', 'networks', 'sources', 'root_link', 'deployments'},
+                <= {'listeners', 'networks', 'sources', 'root_link', 'deployments', 'atropos'},
             'invalid_authority')
         require(type(data['listeners']) is list and data['listeners']
                 and type(data['networks']) is list, 'invalid_authority')
@@ -53,7 +53,12 @@ def session():
         key = _read(directory, 'server.key', MAX_TLS_BYTES)
         cas = {s.source_id: _read(directory, f'source-{s.source_id}.ca.pem', MAX_TLS_BYTES)
                for s in plan.sources}
-        yield Engine(authority, root, deployment_modes=tuple(modes)), plan, cert, key, cas
+        connection = None
+        if 'atropos' in data:
+            from atraxis.installation.connection import Connection
+            connection = Connection.load(data['atropos'], _read(directory, 'engine.token', 129),
+                                         _read(directory, 'engine.ca.pem', MAX_TLS_BYTES), authority)
+        yield Engine(authority, root, deployment_modes=tuple(modes), connection=connection), plan, cert, key, cas
     finally:
         os.close(directory)
         if root is not None:
