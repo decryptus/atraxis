@@ -77,7 +77,10 @@ class Engine:
             manager.start(deployment, plan, directory)
             manager.verify(plan, certificate, login)
             if plan.atropos:
-                self.connection.check()
+                try:
+                    self.connection.check()
+                except InstallError:
+                    raise InstallError('startup_uncertain', 'engine') from None
             return dict(status='ready', name=plan.name, services_started=True, deployment=deployment)
         finally:
             reservation.close()
