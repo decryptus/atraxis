@@ -1,4 +1,4 @@
-name: two-hour container endurance
+name: Candidate G3 qualification
 on:
   workflow_dispatch:
     inputs:
@@ -46,6 +46,13 @@ jobs:
           gh release download "$CANDIDATE_TAG" --dir candidate-assets
           python scripts/qualification/candidate_evidence.py verify candidate-assets "$CANDIDATE_TAG" "$GITHUB_SHA"
           cp candidate-assets/*.whl candidate-context/
+      - name: Select full endurance or verified targeted qualification
+        if: inputs.candidate_tag != ''
+        id: profile
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+        run: python scripts/qualification/g3_policy.py candidate-assets "$CANDIDATE_TAG" acceptance-artifacts
       - name: Build separate installed service images (no publication)
         env:
           CANDIDATE_TAG: ${{ inputs.candidate_tag }}
@@ -67,11 +74,26 @@ jobs:
       - name: Collect every container acceptance case
         run: python scripts/check-test-collection.py --runner unittest container_tests
       - name: Run complete HTTPS chain with disposable effects and failure injection
+        id: short_chain
         env:
           AUTON_TEST_SOURCE: ${{ github.workspace }}/.auton-source
         shell: bash
         run: python -m unittest discover -s container_tests -v 2>&1 | tee acceptance-artifacts/short-chain.log
+      - name: Verify the installed candidate core and installer for the targeted profile
+        if: steps.profile.outputs.profile == 'targeted'
+        id: installed_core
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/g3-installed"
+          wheel=("$GITHUB_WORKSPACE"/candidate-assets/*.whl)
+          "$RUNNER_TEMP/g3-installed/bin/pip" install "${wheel[0]}[installer]"
+          "$RUNNER_TEMP/g3-installed/bin/pip" check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/g3-installed/bin/python" "$GITHUB_WORKSPACE/scripts/check-test-collection.py" --runner unittest "$GITHUB_WORKSPACE/tests"
+          "$RUNNER_TEMP/g3-installed/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v 2>&1 | tee "$GITHUB_WORKSPACE/acceptance-artifacts/installed-core.log"
       - name: Run two-hour saturation and recovery after the complete short gate
+        if: steps.profile.outputs.profile != 'targeted'
         timeout-minutes: 145
         env:
           AUTON_TEST_SOURCE: ${{ github.workspace }}/.auton-source
@@ -82,7 +104,13 @@ jobs:
         if: always() && inputs.candidate_tag != ''
         env:
           CANDIDATE_TAG: ${{ inputs.candidate_tag }}
-        run: python scripts/qualification/candidate_evidence.py endurance candidate-assets "$CANDIDATE_TAG" acceptance-artifacts
+          G3_PROFILE: ${{ steps.profile.outputs.profile }}
+          G3_SHORT_CHAIN_OUTCOME: ${{ steps.short_chain.outcome }}
+          G3_INSTALLED_CORE_OUTCOME: ${{ steps.installed_core.outcome }}
+        run: |
+          g3_record_command=endurance
+          if [ "$G3_PROFILE" = targeted ]; then g3_record_command=targeted; fi
+          python scripts/qualification/candidate_evidence.py "$g3_record_command" candidate-assets "$CANDIDATE_TAG" acceptance-artifacts
       - name: Preserve synthetic progress including failed runs
         if: always()
         uses: actions/upload-artifact@v7

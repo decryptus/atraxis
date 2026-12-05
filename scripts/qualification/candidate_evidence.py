@@ -79,9 +79,9 @@ def actions_run():
                 id=int(values['GITHUB_RUN_ID']), attempt=int(values['GITHUB_RUN_ATTEMPT']))
 
 
-def endurance_report(artifacts):
+def endurance_report(artifacts, filename='endurance.jsonl'):
     """Return the completed endurance report, or None when the run did not complete."""
-    path = artifacts / 'endurance.jsonl'
+    path = artifacts / filename
     if path.is_symlink() or not path.is_file() or path.stat().st_size > EVIDENCE_LIMIT:
         return None
     records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -101,13 +101,39 @@ def endurance_evidence(assets, tag, artifacts, commit):
         and report['load_seconds'] >= ENDURANCE_SECONDS
         and isinstance(report.get('completed_rounds'), int)
         and 0 < report['completed_rounds'] <= ENDURANCE_MAX_ROUNDS
-        and report.get('recovery_verified') is True)
+        and report.get('recovery_verified') is True
+        and os.environ.get('G3_SHORT_CHAIN_OUTCOME', 'success') == 'success')
     evidence = dict(schema=EVIDENCE_SCHEMA, gate='G3', candidate=candidate, run=actions_run(),
-                    status='passed' if passed else 'failed')
+                    status='passed' if passed else 'failed', profile='full')
     if isinstance(report, dict):
         evidence.update({key: report.get(key) for key in (
             'load_seconds', 'minimum_seconds', 'completed_rounds',
             'accepted_test_runs', 'recovery_verified')})
+    installed = artifacts / 'installed-candidates.json'
+    if installed.is_file() and not installed.is_symlink():
+        evidence['installed_candidates_sha256'] = sha256(installed)
+    elif passed:
+        raise ValueError('installed_candidate_record_required')
+    (artifacts / G3_EVIDENCE).write_text(json.dumps(evidence, indent=2, sort_keys=True) + '\n')
+    return evidence
+
+
+def targeted_evidence(assets, tag, artifacts, commit):
+    candidate = verify_candidate(assets, tag, commit)
+    decision = json.loads((artifacts / 'g3-decision.json').read_text())
+    if (decision.get('profile') != 'targeted'
+            or decision.get('candidate_wheel_sha256') != candidate['wheel_sha256']
+            or decision.get('candidate_commit') != commit):
+        raise ValueError('targeted_decision_mismatch')
+    checks = dict(short_chain=os.environ.get('G3_SHORT_CHAIN_OUTCOME', ''),
+                  installed_core=os.environ.get('G3_INSTALLED_CORE_OUTCOME', ''))
+    report = endurance_report(artifacts, 'load.jsonl')
+    passed = bool(checks == dict(short_chain='success', installed_core='success')
+                  and isinstance(report, dict) and report.get('minimum_seconds') == 0
+                  and report.get('completed_rounds') == 6 and report.get('recovery_verified') is True)
+    evidence = dict(schema=2, gate='G3', profile='targeted', candidate=candidate,
+                    run=actions_run(), status='passed' if passed else 'failed',
+                    decision=decision, checks=checks, short_report=report)
     installed = artifacts / 'installed-candidates.json'
     if installed.is_file() and not installed.is_symlink():
         evidence['installed_candidates_sha256'] = sha256(installed)
@@ -124,19 +150,22 @@ def main(argv=None):
     verify.add_argument('assets', type=Path)
     verify.add_argument('tag')
     verify.add_argument('commit')
-    endurance = commands.add_parser('endurance', help='record G3 evidence for the candidate')
-    endurance.add_argument('assets', type=Path)
-    endurance.add_argument('tag')
-    endurance.add_argument('artifacts', type=Path)
+    for profile in ('endurance', 'targeted'):
+        record = commands.add_parser(profile, help='record G3 evidence for the candidate')
+        record.add_argument('assets', type=Path)
+        record.add_argument('tag')
+        record.add_argument('artifacts', type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == 'verify':
             candidate = verify_candidate(args.assets, args.tag, args.commit)
             print('Verified candidate', candidate['tag'], 'wheel', candidate['wheel_sha256'])
         else:
-            evidence = endurance_evidence(args.assets, args.tag, args.artifacts,
-                                          os.environ.get('GITHUB_SHA', ''))
+            recorder = targeted_evidence if args.command == 'targeted' else endurance_evidence
+            evidence = recorder(args.assets, args.tag, args.artifacts, os.environ.get('GITHUB_SHA', ''))
             print('G3 evidence', evidence['status'], 'for', evidence['candidate']['wheel_sha256'])
+            if evidence['status'] != 'passed':
+                return 1
     except (OSError, ValueError) as error:
         code = str(error) if isinstance(error, ValueError) and str(error).isidentifier() else type(error).__name__
         print('Candidate evidence refused:', code, file=sys.stderr)

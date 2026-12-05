@@ -111,8 +111,14 @@ does not extend to other projects or authorize deleting stored data.
   applicable explicit owner authorization; an automatic merge alone does not grant
   it. Candidates are not uploaded to PyPI or Docker Hub.
 - Bind every qualification record (G1 live sources, G2 cold recovery on a distinct
-  host, G3 endurance) to the candidate wheel SHA-256. Never fabricate, hand-edit or
+  host, G3 full or targeted qualification) to the candidate wheel SHA-256. Never fabricate, hand-edit or
   reuse evidence produced for a different wheel payload.
+- G3 uses the risk-based profiles in the release process (owner decision,
+  5 December 2026). Only verified installer/metadata-only changes against a
+  published full-endurance stable baseline may use targeted qualification.
+  Service/dependency/image changes and unknown scope require two hours. Keep
+  fresh wheel-bound evidence, stable-side scope verification and G1/G2 unchanged;
+  never present a targeted campaign as a measured endurance run.
 - Stable publication keeps every existing protection: all required PR workflows on
   the reviewed head, tested tree identity, exact package archives, reviewed gate
   manifest and a final wheel payload-equivalent to the qualified candidate. Never

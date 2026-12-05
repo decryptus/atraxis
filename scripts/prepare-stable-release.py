@@ -1,5 +1,6 @@
 """Stage exact qualified 1.0 archives after reviewed operational gate closure."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -21,8 +22,8 @@ WHEEL_LIMIT = 32 * 1024 * 1024
 NORMALIZED_INFO = 'atraxis.dist-info'
 
 
-def release_payload_digest(path, version):
-    """Digest of the installed payload with only the version identity removed.
+def release_payload_members(path, version):
+    """Member hashes of the installed payload with version identity removed.
 
     A final build is equivalent to its qualified candidate when the installed files,
     entry points, dependencies and other metadata headers are identical. Only the
@@ -52,6 +53,11 @@ def release_payload_digest(path, version):
             if name.startswith(info + '/'):
                 name = NORMALIZED_INFO + name[len(info):]
             members[name] = hashlib.sha256(data).hexdigest()
+    return members
+
+
+def release_payload_digest(path, version):
+    members = release_payload_members(path, version)
     return hashlib.sha256(json.dumps(members, sort_keys=True).encode()).hexdigest()
 
 
@@ -84,6 +90,10 @@ def verify_candidate_qualification(root, qualification, version, final_wheel):
                 or not HEX_DIGEST.fullmatch(str(record.get('sha256')))
                 or not record.get('run')):
             raise ValueError('candidate_evidence_required')
+    g3 = evidence['G3']
+    profile = g3.get('profile', 'full' if tuple(map(int, version.split('.'))) <= (1, 0, 11) else None)
+    if profile not in ('full', 'targeted'):
+        raise ValueError('g3_profile_required')
     if qualification.get('evidence_sha256') != {gate: evidence[gate]['sha256'] for gate in GATES}:
         raise ValueError('candidate_evidence_required')
     wheel = root / CANDIDATE_DOWNLOAD / f'atraxis-{candidate_version}-py3-none-any.whl'
@@ -94,6 +104,16 @@ def verify_candidate_qualification(root, qualification, version, final_wheel):
         raise ValueError('candidate_payload_mismatch')
     if release_payload_digest(final_wheel, version) != candidate['wheel_payload_sha256']:
         raise ValueError('final_payload_differs_from_candidate')
+    if profile == 'targeted':
+        path = root / f'docs/releases/{candidate_version}-g3-evidence.json'
+        if (path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= WHEEL_LIMIT
+                or hashlib.sha256(path.read_bytes()).hexdigest() != g3['sha256']):
+            raise ValueError('targeted_g3_evidence_required')
+        spec = importlib.util.spec_from_file_location(
+            'stable_g3_policy', Path(__file__).parent / 'qualification/g3_policy.py')
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        policy.validate_targeted(root, wheel, candidate, g3, json.loads(path.read_text()))
 
 
 def wheel_payload_digest(path, version, *, installer_baseline=None):

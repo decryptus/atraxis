@@ -53,6 +53,7 @@ class StableFromCandidateTests(unittest.TestCase):
                                sha256=hashlib.sha256(gate.encode()).hexdigest(),
                                run=f'https://github.com/decryptus/atraxis/actions/runs/{n}')
                     for n, gate in enumerate(('G1', 'G2', 'G3'), 1)}
+        evidence['G3']['profile'] = 'full'
         self.qualification = dict(
             schema=2, version=VERSION, gates={'G1': 'closed', 'G2': 'closed', 'G3': 'closed'},
             support_matrix='fixture',
@@ -167,6 +168,16 @@ class StableFromCandidateTests(unittest.TestCase):
     def test_changed_runtime_is_refused(self):
         (self.root / 'atraxis/cli.py').write_bytes(b'changed\n')
         self.refused('operational_runtime_identity_mismatch')
+
+    def test_unknown_or_missing_profile_is_refused_for_new_releases(self):
+        self.qualification['evidence']['G3'].pop('profile')
+        self.refused('g3_profile_required')
+        self.qualification['evidence']['G3']['profile'] = 'skip'
+        self.refused('g3_profile_required')
+
+    def test_targeted_label_alone_cannot_close_the_stable_gate(self):
+        self.qualification['evidence']['G3']['profile'] = 'targeted'
+        self.refused('targeted_g3_evidence_required')
 
 
 if __name__ == '__main__':
