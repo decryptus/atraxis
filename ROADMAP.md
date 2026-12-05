@@ -4,14 +4,15 @@ Updated 5 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
-## 1.1.0rc1 — guided installation candidate preparation
+## 1.1.0rc1 — guided installation candidate published
 
 The candidate adds host-approved independent-engine connection, reviewed YAML
 installation and bounded upgrade/rollback/recovery of generated bundles. Native
 service environments remain separate and preserved; Compose keeps its existing
 qualified image pins. Unit, installed-package, Textual and disposable-service
-acceptance are development evidence only. Publication of this candidate is not
-yet authorized; G1/G2/G3 remain open for its exact future wheel. The independently
+acceptance are development evidence only. The authorized GitHub prerelease was
+published on 5 December 2026 from the exact tested CI archives; synthetic G3 was
+started. G1/G2/G3 remain open until evidence for this wheel is reviewed. The independently
 qualified 1.0.12 maintenance line is not replaced or republished by this work.
 See the [candidate scope and qualification plan](docs/releases/1.1.0rc1.md).
 
