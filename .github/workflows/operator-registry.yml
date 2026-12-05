@@ -113,9 +113,15 @@ jobs:
           import json
           from pathlib import Path
           import subprocess
-          specification = json.loads(Path('deploy/compose/locks/versions.json').read_text())
+          # Published images retain their own immutable release inputs. The
+          # current source locks describe newly built images, not these releases.
+          specifications = {
+              'web': Path('.acceptance/released-web/deploy/compose/locks/versions.json'),
+              'engine': Path('.acceptance/engine/docker/locks/versions.json'),
+          }
           environments = {}
           for profile in ('web', 'engine'):
+              specification = json.loads(specifications[profile].read_text())
               image = {'web': 'decryptus/atraxis:1.0.7', 'engine': 'decryptus/atropos:1.0.1'}[profile]
               output = subprocess.check_output(['docker', 'run', '--rm', '--network', 'none',
                   '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
