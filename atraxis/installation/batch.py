@@ -9,10 +9,10 @@ import yaml
 
 from atraxis.config import _StrictLoader
 from atraxis.installation.engine import serialize
-from atraxis.installation.validation import InstallError, MAX_PLAN_BYTES, MAX_PLAN_DEPTH, credentials, require
+from atraxis.installation.validation import InstallError, MAX_PLAN_BYTES, MAX_PLAN_DEPTH, credentials, identifier, require
 
 MAX_CREDENTIAL_BYTES = 262144
-BATCH_FIELDS = frozenset(('version', 'plan', 'deployment'))
+BATCH_FIELDS = frozenset(('version', 'plan', 'deployment', 'username'))
 
 
 class PlanLoader(_StrictLoader):
@@ -35,12 +35,13 @@ def load(raw):
         data = yaml.load(raw, Loader=PlanLoader)
         require(type(data) is dict and set(data) == BATCH_FIELDS)
         require(type(data['version']) is int and data['version'] == 1)
+        username = identifier(data['username'])
         require(data['deployment'] in ('prepare', 'compose', 'systemd'))
         # JSON encoding rejects YAML-specific values; Engine performs schema checks.
         plan = serialize(data['plan'])
     except (ValueError, TypeError, RecursionError, yaml.YAMLError):
         raise InstallError('invalid_plan') from None
-    return plan, None if data['deployment'] == 'prepare' else data['deployment']
+    return plan, None if data['deployment'] == 'prepare' else data['deployment'], username
 
 
 def read_private(path, limit):
@@ -58,9 +59,10 @@ def read_private(path, limit):
 
 
 def review(engine, raw, certificate, key, cas):
-    plan, mode = load(raw)
+    plan, mode, username = load(raw)
     require(mode is None or mode in engine.deployment_modes, 'deployment_denied', 'destination')
     report = engine.preview(plan)
+    report['username'] = username
     report['deployment'] = mode or 'prepare'
     # Bind approval to the plan and all host-owned input material, without exposing it.
     identity = dict(report=report, certificate=hashlib.sha256(certificate).hexdigest(),
@@ -75,12 +77,13 @@ def review(engine, raw, certificate, key, cas):
 def apply(engine, raw, secrets, expected, certificate, key, cas):
     report = review(engine, raw, certificate, key, cas)
     require(type(expected) is str and expected == report['review_sha256'], 'review_changed')
-    plan, mode = load(raw)
+    plan, mode, username = load(raw)
     require(type(secrets) is bytes and 0 < len(secrets) <= MAX_CREDENTIAL_BYTES, 'invalid_secret', 'credentials')
     try:
         data = yaml.load(secrets, Loader=PlanLoader)
         require(type(data) is dict and set(data) == {'login', 'source_credentials'}, 'invalid_secret', 'credentials')
         credentials(data['login'], login=True)
+        require(data['login']['username'] == username, 'invalid_secret', 'credentials')
     except (ValueError, TypeError, RecursionError, yaml.YAMLError):
         raise InstallError('invalid_secret', 'credentials') from None
     selected = {s['source_id'] for s in report['plan']['sources']}

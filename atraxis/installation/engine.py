@@ -41,25 +41,13 @@ class Engine:
             self.connection.validate(self._authority)
 
     def prepare(self, raw, *, login, source_credentials, certificate, private_key, source_cas, deployment=None):
-        from atraxis.installation import material, probe
         # Preview is never a ticket to bypass checks. Reparse at the effect boundary.
         plan = parse(decode(raw))
         self._authority.check(plan)
         require(deployment is None or deployment in self.deployment_modes, 'deployment_denied', 'destination')
         self.check_connection(plan)
-        ids = {source.source_id for source in plan.sources}
-        require(type(source_credentials) is dict and set(source_credentials) == ids,
-                'invalid_secret', 'credentials')
-        require(type(source_cas) is dict and set(source_cas) == ids, 'invalid_tls', 'sources')
-        secrets = {key: credentials(value) for key, value in source_credentials.items()}
-        cas = dict(source_cas)
-        login = credentials(login, login=True)
-        material.check(certificate, private_key, plan.server_name, tuple(cas.values()))
-        files = {'plan.json': serialize(plan.document()), 'login.json': serialize(login),
-                 'server.crt': certificate, 'server.key': private_key}
-        for source in plan.sources:
-            files['source-' + source.source_id + '.json'] = serialize(secrets[source.source_id])
-            files['source-' + source.source_id + '.ca.pem'] = cas[source.source_id]
+        login, secrets, cas = self.validate_materials(
+            plan, login, source_credentials, certificate, private_key, source_cas)
         # Bind without SO_REUSEADDR/PORT and hold until publication; no listener is started.
         reservation = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         root = None
@@ -70,19 +58,13 @@ class Engine:
                 raise InstallError('port_unavailable', 'listen_port') from None
             root = self._root if self._root is not None else open_root()
             root._check()
-            for source in plan.sources:
-                probe.check(source, secrets[source.source_id], cas[source.source_id], self._authority)
-            if plan.atropos:
-                self.connection.check()
-                files.update(self.connection.render(login['username']))
+            self.probe(plan, secrets, cas)
             if deployment is not None:
                 from atraxis.installation import deployment as manager
                 directory = manager.host_directory(root, plan.name)
                 manager.preflight(deployment, plan, directory.parent)
-                del files['login.json']
-                files.update(manager.render(deployment, plan, login, directory, connection=self.connection))
-            files['complete.json'] = serialize({'version': 1, 'state': 'prepared',
-                'sha256': {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}})
+            files = self.bundle(plan, login, secrets, certificate, private_key, cas,
+                                deployment, directory if deployment else None)
             result = root.create(plan.name, files)
             if deployment is None:
                 return result
@@ -101,3 +83,46 @@ class Engine:
             reservation.close()
             if root is not None and self._root is None:
                 root.close()
+
+    def validate_materials(self, plan, login, source_credentials, certificate, private_key, source_cas):
+        from atraxis.installation import material
+        ids = {source.source_id for source in plan.sources}
+        require(type(source_credentials) is dict and set(source_credentials) == ids,
+                'invalid_secret', 'credentials')
+        require(type(source_cas) is dict and set(source_cas) == ids, 'invalid_tls', 'sources')
+        secrets = {key: credentials(value) for key, value in source_credentials.items()}
+        cas = dict(source_cas)
+        login = credentials(login, login=True)
+        material.check(certificate, private_key, plan.server_name, tuple(cas.values()))
+        return login, secrets, cas
+
+    def probe(self, plan, secrets, cas):
+        from atraxis.installation import probe
+        self._authority.check(plan)
+        self.check_connection(plan)
+        for source in plan.sources:
+            probe.check(source, secrets[source.source_id], cas[source.source_id], self._authority)
+        if plan.atropos:
+            self.connection.check()
+
+    def bundle(self, plan, login, secrets, certificate, private_key, cas, mode, directory):
+        files = {'plan.json': serialize(plan.document()), 'server.crt': certificate, 'server.key': private_key}
+        for source in plan.sources:
+            files['source-' + source.source_id + '.json'] = serialize(secrets[source.source_id])
+            files['source-' + source.source_id + '.ca.pem'] = cas[source.source_id]
+        if plan.atropos:
+            files.update(self.connection.render(login['username']))
+        if mode is None:
+            files['login.json'] = serialize(login)
+        else:
+            from atraxis.installation import deployment, runtime
+            files.update(deployment.render(mode, plan, login, directory, connection=self.connection))
+            files['installation.json'] = serialize(dict(version=1, mode=mode, runtime=runtime.current(mode)))
+        return seal(files)
+
+
+def seal(files):
+    files = {k: v for k, v in files.items() if k != 'complete.json'}
+    files['complete.json'] = serialize(dict(version=1, state='prepared',
+        sha256={name: hashlib.sha256(data).hexdigest() for name, data in files.items()}))
+    return files

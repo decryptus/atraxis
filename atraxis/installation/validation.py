@@ -21,7 +21,7 @@ ERROR_CODES = frozenset(('invalid_plan', 'invalid_name', 'invalid_port', 'invali
     'deployment_denied', 'manager_unavailable', 'deployment_failed', 'startup_uncertain',
     'port_unavailable', 'probe_failed', 'probe_timeout', 'source_unready', 'redirect_refused',
     'authentication_failed', 'tls_failed', 'invalid_response', 'invalid_authority', 'engine_client_missing', 'engine_access_denied',
-    'engine_unavailable', 'engine_revision_unavailable', 'engine_invalid_response', 'review_changed'))
+    'engine_unavailable', 'engine_revision_unavailable', 'engine_invalid_response', 'review_changed', 'unsupported_installation', 'runtime_changed', 'operation_uncertain', 'operation_busy'))
 FIELDS = frozenset(('plan', 'name', 'listen_address', 'listen_port', 'server_name', 'sources',
                     'credentials', 'tls', 'destination', 'engine'))
 

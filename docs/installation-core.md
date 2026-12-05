@@ -195,3 +195,31 @@ rendered web access and unchanged audit/activation. The service payload test
 substitutes only the local manager invocation; actual Compose/systemd inventory
 acceptance remains a distinct CI job. These are synthetic acceptance results,
 not operational G1/G2/G3 qualification.
+
+## Guided maintenance boundary
+
+New runnable bundles include `installation.json` with an explicit schema, manager
+and runtime identity. `lifecycle.py` reads through directory FDs, rejects links,
+checks file count/size/ownership/mode and every manifest digest, and compares the
+runnable configuration to the generated reference profile. Unsupported/custom
+profiles and extra data are refused, never stripped. The old preparation-only
+bundle format cannot be promoted implicitly.
+
+Fresh preparation and maintenance share `Engine.validate_materials`, `probe` and
+`bundle`. Maintenance stages a fresh upgrade directory, preserves the exact login
+hash, records intent, stops the prior manager and starts/verifies the chosen site.
+Rollback selects an unchanged prior bundle; recovery explicitly restarts a complete
+bundle. Unknown stop/start outcomes preserve intent and files without compensation
+or retry. The lock serializes maintenance; it is not a security boundary against
+the trusted installer UID. Per-operation private records are not a replacement
+for the independently owned application/engine audit.
+
+Native runtime identity binds Python sources, version and interpreter. Immutable
+side-by-side environments are required; this is not a dependency updater, package
+signature verifier or operational qualification record. Compose retains exact
+image digests. Source/account/engine storage is never migrated by this profile.
+The real-manager guided CI now exercises explicit recovery and checks every
+original bundle byte. Independent-service acceptance also exercises restart,
+upgrade and rollback between two installed native environments with unchanged
+remote engine audit/activation. These synthetic checks do not close operational
+G1/G2/G3 or qualify arbitrary custom account/storage configurations.

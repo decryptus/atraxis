@@ -15,7 +15,7 @@ from test_installation import LOGIN, plan, policy
 class BatchTests(unittest.TestCase):
     def setUp(self):
         self.engine = Engine(policy(), deployment_modes=('systemd',))
-        self.document = dict(version=1, plan=plan(), deployment='prepare')
+        self.document = dict(version=1, plan=plan(), deployment='prepare', username=LOGIN['username'])
         self.raw = yaml.safe_dump(self.document).encode()
         self.args = (b'certificate', b'key', {'monit': b'ca'})
 
@@ -30,6 +30,13 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(prepare.call_args.kwargs['login'], LOGIN)
         self.assertIsNone(prepare.call_args.kwargs['deployment'])
         self.assertNotIn(LOGIN['password'], str(result))
+        self.assertEqual(result['username'], LOGIN['username'])
+        other = yaml.safe_dump(dict(login=dict(LOGIN, username='different'),
+                                    source_credentials={'monit': dict(LOGIN)})).encode()
+        with patch.object(self.engine, 'prepare') as prepare:
+            with self.assertRaisesRegex(InstallError, 'invalid_secret'):
+                batch.apply(self.engine, self.raw, other, result['review_sha256'], *self.args)
+            prepare.assert_not_called()
 
     def test_changed_material_or_plan_rejects_review_before_effects(self):
         digest = batch.review(self.engine, self.raw, *self.args)['review_sha256']

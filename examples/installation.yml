@@ -1,6 +1,7 @@
 # Development guided installer. Keep this file private (0600).
 # Review first: atraxis install --plan installation.yml
 version: 1
+username: operator
 deployment: systemd
 plan:
   version: 1
