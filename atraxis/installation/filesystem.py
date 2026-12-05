@@ -85,7 +85,7 @@ class Root:
         self._check()  # Recheck mode/ownership immediately at the write boundary.
         allowed = {'plan.json', 'login.json', 'server.crt', 'server.key', 'complete.json',
                    'engine-client.yml', 'engine.token', 'engine.ca.pem', 'web-rules.yml',
-                   'users.htpasswd', 'atraxis.yml', 'compose.yaml', 'nginx.conf', f'atraxis-{name}.service'}
+                   'installation.json', 'operation.json', 'users.htpasswd', 'atraxis.yml', 'compose.yaml', 'nginx.conf', f'atraxis-{name}.service'}
         require(type(files) is dict and 1 <= len(files) <= MAX_BUNDLE_FILES
                 and 'complete.json' in files, 'invalid_bundle')
         files = dict(files)

@@ -83,7 +83,13 @@ def main(mode):
                 assert reference == lock['name'] + '@' + lock['digest'], reference
                 assert image_id in {lock['id'], lock['digest']}, image_id
                 check_ingress(doc['listen_port'], server_ca)
-            print(f'{mode}: fresh deployment, anonymous refusal and authenticated HTTPS readiness passed.')
+            from atraxis.installation.lifecycle import review, apply
+            before = {p.name: p.read_bytes() for p in directory.iterdir()}
+            maintenance = review(engine, root, 'recover', name, LOGIN)
+            resumed = apply(engine, root, 'recover', name, LOGIN, maintenance['review_sha256'])
+            assert resumed['status'] == 'ready'
+            assert {p.name: p.read_bytes() for p in directory.iterdir()} == before
+            print(f'{mode}: fresh deployment and explicit recovery preserved every bundle byte; verified HTTPS passed.')
         finally:
             root.close()
             if mode == 'systemd' and (directory / unit).exists():

@@ -1,6 +1,6 @@
 # Installation preparation core
 
-This implementation candidate is the first stage of guided Atraxis installation.
+This development implementation provides guided installation and reviewed maintenance.
 The engine backs the [Textual preparation wizard](setup.md#guided-preparation-in-the-terminal). The explicit host-authorized deployment methods are described in the operator guide. Existing `setup`/Compose behavior is unchanged.
 The preparation-only bundle is not a daemon configuration. Deployment produces a separate runnable configuration in the new site directory.
 
@@ -159,7 +159,7 @@ The CI core suite installs the explicit extra on Python 3.11–3.13. Package CI
 also installs it from the built wheel before the source-archive suite. Existing
 installed-CLI checks still exercise the default wheel separately.
 
-Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Existing-engine connection and the YAML batch entry point reuse this engine. Remaining work includes new-engine provisioning, upgrades and recovery. Keep the
+Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Existing-engine connection and the YAML batch entry point reuse this engine. Reviewed upgrade, rollback and recovery are described below. New-engine provisioning remains future work. Keep the
 roadmap, operator docs, package/image publication, websites and demos aligned when
 those stages become qualified releases. This candidate requires review before
 merge and does not publish or deploy anything.
@@ -195,3 +195,31 @@ rendered web access and unchanged audit/activation. The service payload test
 substitutes only the local manager invocation; actual Compose/systemd inventory
 acceptance remains a distinct CI job. These are synthetic acceptance results,
 not operational G1/G2/G3 qualification.
+
+## Guided maintenance boundary
+
+New runnable bundles include `installation.json` with an explicit schema, manager
+and runtime identity. `lifecycle.py` reads through directory FDs, rejects links,
+checks file count/size/ownership/mode and every manifest digest, and compares the
+runnable configuration to the generated reference profile. Unsupported/custom
+profiles and extra data are refused, never stripped. The old preparation-only
+bundle format cannot be promoted implicitly.
+
+Fresh preparation and maintenance share `Engine.validate_materials`, `probe` and
+`bundle`. Maintenance stages a fresh upgrade directory, preserves the exact login
+hash, records intent, stops the prior manager and starts/verifies the chosen site.
+Rollback selects an unchanged prior bundle; recovery explicitly restarts a complete
+bundle. Unknown stop/start outcomes preserve intent and files without compensation
+or retry. The lock serializes maintenance; it is not a security boundary against
+the trusted installer UID. Per-operation private records are not a replacement
+for the independently owned application/engine audit.
+
+Native runtime identity binds Python sources, version and interpreter. Immutable
+side-by-side environments are required; this is not a dependency updater, package
+signature verifier or operational qualification record. Compose retains exact
+image digests. Source/account/engine storage is never migrated by this profile.
+The real-manager guided CI now exercises explicit recovery and checks every
+original bundle byte. Independent-service acceptance also exercises restart,
+upgrade and rollback between two installed native environments with unchanged
+remote engine audit/activation. These synthetic checks do not close operational
+G1/G2/G3 or qualify arbitrary custom account/storage configurations.

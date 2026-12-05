@@ -1,1 +1,1 @@
-"""Installation preparation core; no service startup, privileged helper or UI."""
+"""Shared guided preparation, independent-engine connection and reviewed maintenance."""

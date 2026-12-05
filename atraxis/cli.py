@@ -14,6 +14,13 @@ def main(argv=None):
     from atraxis.doctor import add_parser as add_doctor
     from atraxis.installation.batch import add_parser as add_install
     add_install(commands)
+    maintain = commands.add_parser('install-maintain', help='review/apply guided upgrade, rollback or recovery')
+    maintain.add_argument('operation', choices=('recover', 'upgrade', 'rollback'))
+    maintain.add_argument('--name', required=True)
+    maintain.add_argument('--target')
+    maintain.add_argument('--credentials-file', required=True)
+    maintain.add_argument('--apply', action='store_true')
+    maintain.add_argument('--review-sha256')
     commands.add_parser('install-wizard', help='prepare a new installation interactively')
     add_setup(commands)
     add_doctor(commands)
@@ -47,6 +54,13 @@ def main(argv=None):
     from atraxis.configuration_commands import add_parser as add_sources_admin
     add_sources_admin(commands)
     options = parser.parse_args(argv)
+    if options.command == 'install-maintain':
+        try:
+            from atraxis.installation.lifecycle import main as maintain_main
+        except ImportError:
+            print('Install Atraxis with the installer extra.', file=sys.stderr)
+            return 2
+        return maintain_main(options)
     if options.command == 'install':
         from atraxis.installation.batch import main as install_main
         return install_main(options)

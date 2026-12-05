@@ -325,6 +325,7 @@ file (mode `0600`, owned by the installer, regular and not linked):
 
 ```yaml
 version: 1
+username: operator  # must match the separately supplied login
 deployment: systemd  # prepare, systemd or compose; must be host-authorized
 plan:
   version: 1
@@ -375,3 +376,74 @@ requires service startup and authenticated HTTPS readiness.
 
 TLS, access and source checks are point-in-time results. No error triggers an
 automatic retry, rollback, cleanup or permission change.
+
+### Upgrade, roll back and recover a guided installation (development)
+
+`atraxis install-maintain` handles the generated single-login, read-only inventory
+profile, optionally connected to an independent Atropos. It supports the new
+version-1 `installation.json` metadata and complete checksum manifest. It refuses
+older bundles without this metadata, incomplete bundles, modified configuration,
+extra databases/account profiles, unknown files, links and unsupported formats.
+Refusal preserves the files. Use the existing [operator journey](operator-journey.md)
+and [Compose recovery procedure](docker-compose.md) for manually extended sites;
+their existing account/engine backup facilities are unchanged.
+
+Keep a private YAML file containing only the current `login` username/password.
+Review each operation first, then repeat with `--apply --review-sha256 <digest>`.
+A maintenance review verifies protected files, login, TLS and runtime identity;
+it reads local manager state where needed but does not stop/start services or
+contact sources/Atropos. Application rechecks the review and live sources/engine.
+
+```sh
+# Restart a complete bundle after a failed/uncertain startup or explicit stop.
+atraxis install-maintain recover --name site --credentials-file maintenance.yml
+
+# Run this from the new installed Atraxis environment, preserving the old one.
+atraxis install-maintain upgrade --name site --target site-next \
+  --credentials-file maintenance.yml
+
+# Return from site-next to the unchanged, preserved site bundle/runtime.
+atraxis install-maintain rollback --name site-next --target site \
+  --credentials-file maintenance.yml
+```
+
+An upgrade stages a fresh destination before stopping the prior service. The
+endpoint, sources, exact login hash, source credentials, TLS and engine mapping
+remain unchanged. It starts the new runtime and verifies authenticated HTTPS and
+the engine read again. It never changes Atropos grants, rules, active generations,
+audit or stored data. The previous directory is retained; no automatic deletion,
+conversion or compensating rollback occurs. Rollback requires matching protected
+inputs and the original runtime. It does not roll back engine state or permissions.
+
+For **systemd**, install the new package into a separate persistent virtual
+environment and invoke maintenance with that environment's `atraxis` command.
+Keep both environments and their dependencies intact. The bundle records the
+interpreter, package version and Python payload digest; a changed/missing prior
+runtime is refused. Upgrading in place would destroy the rollback runtime and is
+therefore rejected. The old user unit is disabled and stopped before the new one
+is enabled, preventing both from competing for the endpoint after reboot.
+
+For **Compose**, maintenance uses the digest-pinned images selected by the
+installed installer. Upgrade requires changed image references; if the installer
+still selects the same images it refuses the operation. Existing containers are
+stopped without removing volumes or private bundles. The previous image pins
+remain available for explicit rollback. This workflow does not accept a custom
+image, command, package URL or storage migration in its plan.
+
+For **cold recovery**, stop the site and preserve its entire private installation
+directory with its manifest, ownership and permissions through the existing host
+backup procedure. Restore it at the same absolute path under the same installer
+UID/GID, with its recorded native environment or pinned Compose images. Review
+`recover` against current host policy. The independent Atropos must be recovered
+through its own supported backup procedure first; Atraxis neither copies its
+storage nor claims a local inventory restart restored remote engine data.
+
+Each application takes an exclusive maintenance lock and writes a private,
+create-only `operation-<id>` intent directory. A separate `-done` record appears
+only after verification. An intent without completion means the result needs
+inspection; it never authorizes replay. Inspect the manager, preserved bundles
+and current engine/source state, then make a new explicit recovery/rollback
+review. `operation_uncertain` may mean a service is stopped or already running.
+`runtime_changed`, `unsupported_installation` and `invalid_bundle` require
+restoring the supported original inputs or using the manual recovery procedure.
+No failure automatically deletes files, retries a write or starts another worker.
