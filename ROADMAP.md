@@ -4,6 +4,15 @@ Updated 28 November 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
+## 1.0.12rc1 — maintenance candidate preparation
+
+The candidate includes the PyPI README/project-link corrections and synchronized
+Python base/PyYAML inputs. PR CI checks coupled image, dependency and release
+versions before builds. Dependabot excludes inputs that need custom lock updates;
+maintainers must prepare complete PRs and continue to triage security alerts.
+Stable remains 1.0.11. G1/G2/G3 must be produced for the exact new candidate;
+no previous evidence is reused and no live upgrade is established here.
+
 ## 1.0.11 — native Monit-Docker source authentication (published)
 
 Native `monit_docker` sources support explicit Basic, Bearer and anonymous read-only
