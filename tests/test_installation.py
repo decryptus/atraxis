@@ -322,12 +322,12 @@ class PreparationTests(unittest.TestCase):
         engine = Engine(policy(), self.root)
         engine.preview(serialize(self.document))
         changed = deepcopy(self.document); changed['name'] = '../escape'
-        with patch('atraxis.installation.engine.probe.check') as check:
+        with patch('atraxis.installation.probe.check') as check:
             with self.assertRaises(InstallError): engine.prepare(serialize(changed), **self.inputs)
             check.assert_not_called()
         def verify(*_args):
             with socket.socket() as sock, self.assertRaises(OSError): sock.bind(('127.0.0.1', self.port))
-        with patch('atraxis.installation.engine.probe.check', side_effect=verify):
+        with patch('atraxis.installation.probe.check', side_effect=verify):
             result = engine.prepare(serialize(self.document), **self.inputs)
         self.assertEqual(result, {'status': 'prepared', 'name': 'pilot', 'services_started': False})
         self.assertNotIn(SECRET, str(result) + repr(engine))
@@ -342,10 +342,10 @@ class PreparationTests(unittest.TestCase):
     def test_bad_material_or_occupied_port_does_not_write_or_probe(self):
         engine = Engine(policy(), self.root)
         for change in ({'private_key': b'bad'}, {'source_credentials': {}}, {'source_cas': {'monit': b'bad'}}):
-            with patch('atraxis.installation.engine.probe.check') as check:
+            with patch('atraxis.installation.probe.check') as check:
                 with self.assertRaises(InstallError): engine.prepare(serialize(self.document), **dict(self.inputs, **change))
                 check.assert_not_called()
-        with socket.socket() as occupied, patch('atraxis.installation.engine.probe.check') as check:
+        with socket.socket() as occupied, patch('atraxis.installation.probe.check') as check:
             occupied.bind(('127.0.0.1', self.port))
             with self.assertRaisesRegex(InstallError, 'port_unavailable'): engine.prepare(serialize(self.document), **self.inputs)
             check.assert_not_called()
@@ -354,7 +354,7 @@ class PreparationTests(unittest.TestCase):
     def test_material_timeout_precedes_network_and_filesystem_effects(self):
         import multiprocessing
         before = {p.pid for p in multiprocessing.active_children()}
-        with patch('atraxis.installation.material.WORKER_TIMEOUT', 0.2), patch('atraxis.installation.material._worker', stalled_material_worker), patch('atraxis.installation.engine.probe.check') as network:
+        with patch('atraxis.installation.material.WORKER_TIMEOUT', 0.2), patch('atraxis.installation.material._worker', stalled_material_worker), patch('atraxis.installation.probe.check') as network:
             with self.assertRaisesRegex(InstallError, 'validation_timeout'):
                 Engine(policy(), self.root).prepare(serialize(self.document), **self.inputs)
             network.assert_not_called()
@@ -362,7 +362,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual({p.pid for p in multiprocessing.active_children()}, before)
 
     def test_probe_failure_writes_nothing_and_releases_port(self):
-        with patch('atraxis.installation.engine.probe.check', side_effect=InstallError('authentication_failed')):
+        with patch('atraxis.installation.probe.check', side_effect=InstallError('authentication_failed')):
             with self.assertRaises(InstallError): Engine(policy(), self.root).prepare(serialize(self.document), **self.inputs)
         self.assertEqual(list(self.path.iterdir()), [])
         with socket.socket() as sock: sock.bind(('127.0.0.1', self.port))

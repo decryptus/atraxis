@@ -1,6 +1,6 @@
 # Atraxis roadmap
 
-Updated 28 November 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 5 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
@@ -194,7 +194,7 @@ adapter checks, certificate/key matching and create-only private bundles. See th
 [contributor design and limits](docs/installation-core.md).
 
 The Textual preparation wizard now provides simple/advanced inputs, source selection, credential entry, review and explicit preparation. The host supplies fixed TLS materials and may declare one physical storage alias. The operator guide includes captures of the actual screens. Optional host-authorized deployment now generates and starts either a two-container Compose site or a native systemd user service. Both check authenticated HTTPS readiness.
-Remaining stages include Atropos rule-engine integration, assisted policy provisioning, a batch entry point and upgrade/recovery acceptance. Each stage
+The development branch adds optional connection to a host-provisioned independent Atropos service through its API client, with exact-identity/revision read checks and explicit browser editing selection. A bounded YAML entry point uses the same engine and requires review before apply. New-engine provisioning, assisted policy provisioning and upgrade/recovery acceptance remain pending. Each stage
 must reuse the engine checks instead of adding frontend-only validation.
 
 PyPI/Docker Hub releases, Compose, public websites and demonstrations remain on

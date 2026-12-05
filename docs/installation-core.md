@@ -7,7 +7,7 @@ The preparation-only bundle is not a daemon configuration. Deployment produces a
 ## Scope and dependencies
 
 `atraxis.installation.engine.Engine` separates untrusted installation data from
-host-owned authority. The simple and advanced screens and any future batch frontend call this
+host-owned authority. The simple and advanced screens and the YAML batch frontend call this
 same engine. Preview validates the plan offline and reports `unverified`.
 `prepare` validates everything again, probes the sources, then creates a fresh
 private input bundle and reports `prepared`, with `services_started: false`, in preparation-only mode. A host-authorized deployment reports `ready` only after its local manager starts the service and authenticated HTTPS readiness succeeds.
@@ -17,7 +17,7 @@ Cryptography for certificate inspection; it does not add Textual, an engine,
 Docker access, a privileged helper or a new entry point. Callers of the spawned
 probe must use Python's normal `if __name__ == '__main__':` entry guard.
 
-Preparation alone creates no running service. Optional deployment creates an HTTP login hash, generates local inventory configuration and invokes a fixed manager command after final review. Atropos provisioning,
+Preparation alone creates no running service. Optional deployment creates an HTTP login hash, generates local inventory configuration and invokes a fixed manager command after final review. Atropos provisioning (as distinct from connecting an existing service),
 certificate issuance and host Nginx configuration remain outside this stage. Compose uses its own isolated TLS proxy.
 
 ## Trust boundaries
@@ -159,7 +159,39 @@ The CI core suite installs the explicit extra on Python 3.11–3.13. Package CI
 also installs it from the built wheel before the source-archive suite. Existing
 installed-CLI checks still exercise the default wheel separately.
 
-Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Remaining work includes rule-engine deployment, batch operation, upgrades and recovery. Keep the
+Guided deployment covers local rootful Compose or a native systemd user service for read-only inventory. Disposable CI jobs verify both managers. Existing-engine connection and the YAML batch entry point reuse this engine. Remaining work includes new-engine provisioning, upgrades and recovery. Keep the
 roadmap, operator docs, package/image publication, websites and demos aligned when
 those stages become qualified releases. This candidate requires review before
 merge and does not publish or deploy anything.
+
+## Independent connection and batch frontend
+
+The host-owned `Connection` uses only `atropos_client.RuleClient.read` with an
+expected actor and exact revision. It never imports Atropos, writes rule state,
+or infers other rights from a read. Numeric HTTPS endpoints preserve the host
+network capability without duplicating or patching the independent transport.
+Private client profiles, token, CA and web identity mapping are included in the
+create-only manifest; only the web service mounts these files in Compose.
+Preparation and post-start verification both read the selected engine revision.
+A post-start failure may leave the service running and must be inspected.
+
+The optional boolean `atropos` is accepted in the existing plan version 1;
+absence preserves inventory-only behavior. `batch.py` bounds YAML before handing
+serialized data to the existing parser. Both interfaces call `Engine.prepare`.
+The batch digest binds review to the plan and host materials without exposing
+secrets. It grants no authority and cannot bypass the current checks.
+
+Placement: DWho's configuration helpers provide application configuration and
+imports; Sonicprobe's YAML helpers do not provide this installer's byte/depth,
+no-alias, capability or create-only contract. Reuse Atraxis's existing strict YAML
+loader for the thin frontend and the shared engine for product rules. HTTPdis
+continues to serve the generated application. No shared-library fork or new
+runtime dependency is introduced.
+
+`guided_engine_tests` runs with separately installed Atraxis/Atropos packages,
+disposable Redis and verified HTTPS ingress. It verifies exact revision reads,
+actor/organization refusal, revoked scope, wrong TLS trust, engine restart,
+rendered web access and unchanged audit/activation. The service payload test
+substitutes only the local manager invocation; actual Compose/systemd inventory
+acceptance remains a distinct CI job. These are synthetic acceptance results,
+not operational G1/G2/G3 qualification.

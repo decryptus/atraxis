@@ -19,3 +19,5 @@
 /recovery_tests/ export-ignore
 /textual_tests/ export-ignore
 /promotion_tests/ export-ignore
+
+/guided_engine_tests/ export-ignore

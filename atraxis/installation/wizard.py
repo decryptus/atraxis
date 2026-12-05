@@ -20,6 +20,7 @@ class InstallWizard(App):
     #error { color: $error; height: auto; }
     #actions { height: 3; }
     Button { margin-right: 1; min-width: 10; }
+    #next { min-width: 21; }
     """
     steps = ('Site and access', 'Sources and credentials', 'Review preparation', 'Result')
 
@@ -44,6 +45,8 @@ class InstallWizard(App):
                     choices = [('Prepare files only', 'prepare')] + [
                         (names[m], m) for m in self.engine.deployment_modes]
                     yield Select(choices, value='prepare', allow_blank=False, id='deployment')
+                if self.engine.connection is not None:
+                    yield Checkbox('Connect the host-approved Atropos engine', id='atropos')
                 yield Label('Installation name')
                 yield Input(self.template.name, id='name', max_length=48)
                 yield Label('Server name on the TLS certificate')
@@ -116,6 +119,8 @@ class InstallWizard(App):
         data = self.template.document()
         data.update(name=self.value('name'), server_name=self.value('host'),
                     listen_address=self.value('address'), listen_port=int(number))
+        if self.engine.connection is not None:
+            data['atropos'] = self.query_one('#atropos', Checkbox).value
         if not all_sources:
             require(self.selected(), 'invalid_plan', 'sources')
             data['sources'] = [data['sources'][i] for i, _ in self.selected()]
@@ -141,15 +146,22 @@ class InstallWizard(App):
                 if self.step == 0:
                     self.engine.preview(self.plan_bytes(all_sources=True))
                 elif self.step == 1:
-                    plan = self.engine.preview(self.plan_bytes())['plan']
+                    preview = self.engine.preview(self.plan_bytes())
+                    plan = preview['plan']
+                    engine_review = preview['engine']
                     self.inputs()
                     rows = [f"{s['source_id']}   {s['kind']}   {s['origin']}" for s in plan['sources']]
                     self.query_one('#review', Static).update('\n'.join([
                         f"Installation   {plan['name']}", f"Server   {plan['server_name']}",
-                        f"Listener   {plan['listen_address']}:{plan['listen_port']}", '', *rows, '',
+                        f"Listener   {plan['listen_address']}:{plan['listen_port']}",
+                        f"Login   {self.value('login')} · TLS verified during application", '', *rows, '',
                         ('Prepare checks TLS and source logins, then writes a private bundle.' if not self.deployment()
                          else f'Install and start via {self.deployment()}. HTTPS readiness will be checked.'),
-                        'Inventory only · no rule engine or execution worker.']))
+                        (f"Atropos {engine_review['origin']} · {engine_review['subject']} / "
+                         f"{engine_review['organization']} · read {engine_review['rule']}@{engine_review['revision']}\n"
+                         f"Browser editing: {engine_review['editing']}. Rights remain enforced by Atropos. "
+                         'No rule activation, intervention or execution worker.' if engine_review else
+                         'Inventory only · no rule engine or execution worker.')]))
                 else:
                     self.busy = True
                     self.query_one('#actions').disabled = True
