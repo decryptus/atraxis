@@ -130,6 +130,8 @@ jobs:
           fi
           # prepare-stable-release.py checks this wheel against the reviewed manifest.
       - name: Verify package identity and stage exact archives
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python scripts/prepare-stable-release.py
       - name: Publish draft only after every asset is attached
         uses: actions/github-script@v9

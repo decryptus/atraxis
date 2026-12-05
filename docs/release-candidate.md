@@ -37,11 +37,14 @@ merge or tag creation. No production endpoints, registry secrets or new
 notification destinations are used.
 
 The provenance file records the candidate wheel SHA-256. After publication the
-workflow dispatches the two-hour endurance workflow on the candidate tag. That run
+workflow dispatches G3 qualification on the candidate tag. That run
 verifies the published archives and checksums, builds the acceptance image from
 the exact candidate wheel, checks the installed files against the tagged source and
-records `g3-evidence.json` (candidate identity, run identity, measured duration,
-rounds and recovery) in its `endurance-progress` artifact. An incomplete or failed
+selects the full two-hour or verified installer/metadata-only targeted profile.
+It records `g3-evidence.json` (profile, candidate/run identity, measured checks and
+recovery) in its `endurance-progress` artifact. Targeted evidence additionally binds
+the full-endurance stable baseline and exact comparison; it does not claim two hours.
+An incomplete or failed
 run is recorded as failed. G1 and G2 are separate; see the
 [release process](release-process.md).
 

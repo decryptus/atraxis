@@ -54,10 +54,12 @@ its outcome. Missing, failed, stale or mismatched evidence leaves the gate open.
   SQLite integrity, TLS renewal, login revocation and throttling are verified.
   The capture comes from the existing nightly cold backup; qualification must not
   add an extra service interruption.
-- **G3 — endurance.** The two-hour synthetic saturation and recovery profile runs
-  on a disposable GitHub runner with an image built from the candidate wheel.
+- **G3 — risk-based qualification.** A disposable GitHub runner installs the exact
+  candidate wheel. The default profile is the two-hour synthetic saturation and
+  recovery campaign. A verified installer/metadata-only change may use the
+  targeted profile below. Both profiles produce fresh evidence for that wheel.
 
-G3 is automatic: publishing a candidate dispatches the qualification workflow.
+G3 is automatic: publishing a candidate dispatches profile selection and qualification.
 G1 and G2 touch live systems. They run through closed, root-installed commands of
 `decryptus/deploy`, behind a GitHub environment that requires the owner's
 approval. Application repositories never receive server administration
@@ -70,6 +72,58 @@ to the candidate wheel SHA-256 and be reviewed before the gates close.
 
 Never fabricate a result, edit evidence by hand or reuse evidence produced for a
 different wheel payload. Qualifying a candidate never blocks merges to `main`.
+
+## G3 profiles (owner decision, 5 December 2026)
+
+| Change compared with the most recent published stable with a full G3 | Required G3 profile |
+| --- | --- |
+| Collection, server, transport, storage, permissions, CLI dispatch or any other service module | Full: short chain, then two-hour saturation and recovery |
+| Dependencies, entry points, Docker base/image recipe, qualification fixtures or policy | Full |
+| Only offline `atraxis/installation/*.py` modules, with identical service inputs and dependency metadata | Targeted: complete short HTTPS chain, six saturation/recovery rounds and installed-candidate core/installer tests |
+| Only version identity or README package description; installed payload otherwise identical | Targeted, with the same checks |
+| Missing/unverified baseline, unsupported change or uncertainty | Full |
+| Website/contributor documentation change without a new candidate | No new G3; normal relevant PR checks |
+
+`scripts/qualification/g3_policy.py` selects the profile; there is no user-supplied
+skip flag or arbitrary duration. It downloads the most recent published stable with a full G3 and
+checks its exact wheel, archive checksums, release commit, payload-equivalence
+record and reviewed G1/G2/G3 manifest. That baseline must have a **full** G3;
+a targeted release cannot serve as another targeted release's baseline. The
+selector searches up to 20 published stable releases, skipping targeted ones,
+and compares cumulative changes directly with the latest verified full baseline.
+
+The comparison covers every installed file and normalized wheel metadata,
+including optional dependencies and entry points. Only the version identity,
+generated RECORD and long description are ignored, as in stable promotion.
+Only Python files under the offline installer directory may otherwise differ.
+The Dockerfile, complete chain/network fixtures, container tests, G3 workflow,
+qualification scripts and version-independent `pyproject.toml` must also match
+the baseline source. New or deleted service files force the full profile.
+Changing this policy itself therefore requires a full campaign before it can
+become a baseline for later targeted campaigns. A broad UI or dependency
+exception is not implemented; such changes remain full.
+
+The targeted run uses the actual published wheel in the service image and a
+separate virtual environment outside the checkout for core/installer tests.
+It retains the complete short HTTPS chain, failure injection, six saturation
+rounds and verified recovery. Required PR workflows, including guided deployment,
+remain mandatory on the exact candidate source. Missing, skipped, cancelled or
+failed steps cannot close G3. Evidence explicitly says `profile: targeted` and
+records the baseline, changed members, source-input digest and producing run;
+it never claims two hours were measured. G1 and G2 are unchanged.
+
+For every new stable manifest after 1.0.11, set `evidence.G3.profile` to `full` or
+`targeted`. Historical manifests remain unchanged. For `targeted`, copy the
+unaltered workflow-produced `g3-evidence.json` to
+`docs/releases/<candidate-version>-g3-evidence.json`; its SHA-256 and exact run
+identity must match the reviewed manifest. The stable publisher fetches the
+recorded baseline and candidate tag, verifies their identities and recomputes
+eligibility from the exact wheels and source inputs. A profile label alone
+cannot waive the full campaign. The final wheel must still equal the qualified
+candidate payload.
+
+Already published candidates retain the workflow at their immutable tag. Running
+campaigns continue unchanged; this policy does not retroactively close a gate.
 
 ## 4. Stable publication
 
@@ -113,7 +167,7 @@ Only aggregate results may be published; capture contents stay private.
 
 ## Implementation status
 
-- Generic candidates, automatic G3 and schema-2 stable publication are implemented.
+- Generic candidates, automatic risk-based G3 and schema-2 stable publication are implemented.
 - G1 for 1.0.11rc1 is a reviewed administrator observation through a versioned,
   root-owned Deploy recipe. Its original run identity is retained; it is not
   represented as a GitHub qualification run.

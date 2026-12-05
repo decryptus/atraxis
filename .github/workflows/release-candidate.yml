@@ -137,7 +137,7 @@ jobs:
             const published = (await github.rest.repos.updateRelease({...repo,
               release_id: release.id, draft: false, prerelease: true, make_latest: 'false'})).data;
             await core.summary.addLink('Published prerelease', published.html_url).write();
-      - name: Start the automatic endurance gate on the published candidate
+      - name: Start automatic G3 qualification on the published candidate
         if: steps.version.outputs.candidate == 'true'
         uses: actions/github-script@v9
         env:
@@ -148,4 +148,4 @@ jobs:
             const tag = 'v' + process.env.VERSION;
             await github.rest.actions.createWorkflowDispatch({...context.repo,
               workflow_id: 'endurance.yml', ref: tag, inputs: {candidate_tag: tag}});
-            core.notice('Dispatched G3 endurance for ' + tag);
+            core.notice('Dispatched G3 qualification for ' + tag);
