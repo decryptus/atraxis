@@ -1,6 +1,6 @@
 # Atraxis roadmap
 
-Updated 5 December 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 6 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
@@ -213,6 +213,29 @@ PyPI/Docker Hub releases, Compose, public websites and demonstrations remain on
 their published baseline. They require updates when the integrated installation
 flow is qualified and explicitly released; this internal candidate is not enabled
 on those surfaces.
+
+## Future access and integrations — planned
+
+- **Bearer authentication for inbound Atraxis access:** plan the migration of
+  inventory API and CLI access from HTTP Basic to scoped, revocable tokens, with
+  issuance, expiry, rotation and current account/organization permission checks.
+  Design the browser login, session and logout flow as part of the migration.
+  Assess reuse of HTTPdis for generic authentication and keep Atraxis-specific
+  permissions in Atraxis. Document the Basic transition and update the installer,
+  clients and user guides when this work is implemented.
+- **Read-only MCP interface:** expose the authorized container, certificate and
+  metric inventory through a common entry point for AI assistants. Reuse existing
+  inventory queries and enforce the caller's current account, organization and
+  resource permissions. Preserve source timestamps and explicit fresh, historical
+  and unavailable states. Select authentication compatible with the intended MCP
+  clients during design; API Bearer support alone does not establish MCP client
+  compatibility. The initial scope excludes configuration changes, rule activation,
+  workflow dispatch and container actions.
+
+Both items are future work requested on 6 December 2026, without a target release
+or implementation started by this roadmap update. Existing rule-gateway Bearer
+tokens and outbound source authentication remain separate from this inbound
+migration. HTTPS remains required for remote authenticated access.
 
 ## Release engineering
 
