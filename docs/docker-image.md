@@ -3,11 +3,15 @@
 The Docker Hub target is [decryptus/atraxis](https://hub.docker.com/r/decryptus/atraxis).
 Version **1.0.11** is available for Linux amd64.
 
-The Linux amd64 image contains Atraxis and `atropos-client[observations]==1.0.6`.
+The published Linux amd64 image contains Atraxis and `atropos-client[observations]==1.0.6`.
 It provides the inventory/API/web service and CLI commands. The engine, ZEN,
 Auton server, Prometheus, Covenant and Textual terminal UI are not bundled.
 Direct Monit-Docker and CertLord connections need neither Prometheus nor Covenant.
 Atropos remains an optional separately configured service for rule management.
+
+Builds from the current development checkout use client **1.0.7**; they have not
+replaced the published image below. Source-mode Compose also uses Atropos 1.0.7
+and HTTPdis 0.7.2. Existing registry Compose image digests remain separate.
 
 Pull the stable image and check its CLI:
 

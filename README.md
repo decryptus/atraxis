@@ -75,7 +75,8 @@ for compatibility and upgrade limits.
 See [supported configurations, limits and upgrades](docs/v1.0.md). Atropos engine and client are independently published as
 [`atraxis-atropos`](https://pypi.org/project/atraxis-atropos/) and
 [`atropos-client`](https://pypi.org/project/atropos-client/). Published Atraxis 1.0.11
-pins client **1.0.6**; the original 1.0.0 archives retain **0.1.0a10**. The engine
+pins client **1.0.6**; the original 1.0.0 archives retain **0.1.0a10**. The development
+checkout now uses the published engine/client **1.0.7** pair with HTTPdis **0.7.2**. The engine
 is installed in its own environment. See the
 [component compatibility note](docs/v1.0.md#current-atropos-publication). Direct
 Monit-Docker and CertLord adapters require neither Covenant nor Prometheus.

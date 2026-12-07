@@ -96,10 +96,10 @@ jobs:
           installed = Path(sysconfig.get_path('purelib')).resolve()
           for module in (atraxis, atropos_client):
               assert Path(module.__file__).resolve().is_relative_to(installed)
-          assert importlib.metadata.version('atropos-client') == atropos_client.__version__ == '1.0.6'
+          assert importlib.metadata.version('atropos-client') == atropos_client.__version__ == '1.0.7'
           for name in ('atropos', 'zen'):
               assert importlib.util.find_spec(name) is None, name
-          print('Published client 1.0.0 installed without the engine or ZEN')
+          print('Published client', atropos_client.__version__, 'installed without the engine or ZEN')
           PY
           "$RUNNER_TEMP/atraxis-rules/bin/python" "$GITHUB_WORKSPACE/scripts/check-test-collection.py" --runner unittest "$GITHUB_WORKSPACE/client_tests" 2>&1 | tee "$GITHUB_WORKSPACE/package-evidence/rules-collection.log"
           "$RUNNER_TEMP/atraxis-rules/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/client_tests" -v 2>&1 | tee "$GITHUB_WORKSPACE/package-evidence/rules-tests.log"

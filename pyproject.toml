@@ -15,7 +15,7 @@ dependencies = ["dwho==0.3.70", "httpdis==0.7.2", "sonicprobe==0.3.66", "PyYAML=
 [project.optional-dependencies]
 installer = ["cryptography==50.0.2", "legacycrypt; python_version >= '3.13'"]
 textual = ["dwho[textual]==0.3.70"]
-rules = ["atropos-client[observations]==1.0.6"]
+rules = ["atropos-client[observations]==1.0.7"]
 
 [project.urls]
 Homepage = "https://atraxis.io/"

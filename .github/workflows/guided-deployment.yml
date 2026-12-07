@@ -46,9 +46,9 @@ jobs:
           python -m venv "$RUNNER_TEMP/guided-engine"
           python -m venv "$RUNNER_TEMP/guided-prior"
           "$RUNNER_TEMP/guided-web/bin/pip" install dist/*.whl
-          "$RUNNER_TEMP/guided-web/bin/pip" install 'dwho[textual]==0.3.70' 'cryptography==50.0.2' 'atropos-client[observations]==1.0.6'
-          "$RUNNER_TEMP/guided-engine/bin/pip" install 'atraxis-atropos[service,redis]==1.0.6' redislite==6.2.912183
-          "$RUNNER_TEMP/guided-prior/bin/pip" install dist/*.whl 'cryptography==50.0.2' 'atropos-client[observations]==1.0.6'
+          "$RUNNER_TEMP/guided-web/bin/pip" install 'dwho[textual]==0.3.70' 'cryptography==50.0.2' 'atropos-client[observations]==1.0.7'
+          "$RUNNER_TEMP/guided-engine/bin/pip" install 'atraxis-atropos[service,redis]==1.0.7' redislite==6.2.912183
+          "$RUNNER_TEMP/guided-prior/bin/pip" install dist/*.whl 'cryptography==50.0.2' 'atropos-client[observations]==1.0.7'
           "$RUNNER_TEMP/guided-prior/bin/pip" check
           "$RUNNER_TEMP/guided-web/bin/pip" check
           "$RUNNER_TEMP/guided-engine/bin/pip" check
