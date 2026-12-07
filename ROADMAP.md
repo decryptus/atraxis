@@ -1,16 +1,18 @@
 # Atraxis roadmap
 
-Updated 5 December 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 7 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
-## 1.1.0rc2 — HTTPdis dependency update prepared
+## 1.1.0rc2 — HTTPdis dependency candidate published
 
 The Atraxis package and web-image dependency lock now select HTTPdis 0.8.0.
 OAuth remains disabled and no new OAuth/MCP endpoint is introduced in Atraxis.
 The independently published Atropos 1.0.7 engine keeps its HTTPdis 0.7.2 lock.
-Candidate publication and fresh G1/G2/G3 qualification remain separate; this
-dependency change requires full G3. Existing stable packages, images and
+The [GitHub prerelease](https://github.com/decryptus/atraxis/releases/tag/v1.1.0rc2)
+was published on 7 December 2026 from the exact tested CI archives after all
+eleven required PR workflows passed. Fresh G1/G2/G3 qualification remains
+separate; this dependency change requires full G3. Existing stable packages, images and
 qualification evidence are immutable. See [candidate notes](docs/releases/1.1.0rc2.md).
 
 ## 1.1.0rc1 — guided installation candidate published
