@@ -1,1 +1,1 @@
-atropos-client==1.0.6 --hash=sha256:1e3486f42c8710e35c3a15331550d4cb43cccfe3326cbae9e5ee1bc4d11304c1
+atropos-client==1.0.7 --hash=sha256:a38527f116a7f481c0e73846cb9e95e51e5e299b78150dc0845329c2ee63aecb
