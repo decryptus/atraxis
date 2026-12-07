@@ -11,14 +11,16 @@ installation and bounded upgrade/rollback/recovery of generated bundles. Native
 service environments remain separate and preserved; Compose keeps its existing
 qualified image pins. Unit, installed-package, Textual and disposable-service
 acceptance are development evidence only. The authorized GitHub prerelease was
-published on 5 December 2026 from the exact tested CI archives; synthetic G3 was
-started. G1/G2/G3 remain open until evidence for this wheel is reviewed. The independently
+published on 5 December 2026 from the exact tested CI archives; the synthetic G3
+[run](https://github.com/decryptus/atraxis/actions/runs/47496235973) finished
+successfully the same day. G1/G2/G3 remain open until evidence for this wheel is reviewed. The independently
 qualified 1.0.12 maintenance line is not replaced or republished by this work.
 See the [candidate scope and qualification plan](docs/releases/1.1.0rc1.md).
 
-## 1.0.12rc1 — maintenance candidate preparation
+## 1.0.12rc1 — maintenance candidate (GitHub prerelease published)
 
-The candidate includes the PyPI README/project-link corrections and synchronized
+The [GitHub prerelease](https://github.com/decryptus/atraxis/releases/tag/v1.0.12rc1)
+was published on 5 December 2026 from the exact tested CI archives. It includes the PyPI README/project-link corrections and synchronized
 Python base/PyYAML inputs. PR CI checks coupled image, dependency and release
 versions before builds. Dependabot excludes inputs that need custom lock updates;
 maintainers must prepare complete PRs and continue to triage security alerts.
