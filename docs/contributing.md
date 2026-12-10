@@ -16,6 +16,9 @@ remains available separately.
 The [source adapter contract](read-only-adapters.md) describes the common collection
 interface, separate built-in modules and the remaining live-rule mapping limits.
 
+See the [authentication integration review](authentication-development.md) for
+provider boundaries and session/token acceptance.
+
 ## Local development
 
 Use Python 3.11–3.13, the system `libmagic` library and a fresh environment:

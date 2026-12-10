@@ -10,6 +10,7 @@ interfaces. Atropos is the independent service for rule lifecycle and workflows.
 
 - [Operator journey: installation, access, renewal and recovery](operator-journey.md)
 - [Install from the public source repository](https://github.com/decryptus/atraxis#install-from-source)
+- [Browser sessions and API tokens](authentication.md) · [Français](authentication-fr.md)
 - [Setup and diagnostics](setup.md)
 - [Docker Hub image](docker-image.md)
 - [Single-host Docker Compose installation](docker-compose.md)

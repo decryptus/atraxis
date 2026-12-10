@@ -62,6 +62,8 @@ def review(engine, raw, certificate, key, cas):
     plan, mode, username = load(raw)
     require(mode is None or mode in engine.deployment_modes, 'deployment_denied', 'destination')
     report = engine.preview(plan)
+    require(mode != 'compose' or all(s.get('auth_mode', 'basic') == 'basic' for s in report['plan']['sources']),
+            'deployment_denied', 'sources')
     report['username'] = username
     report['deployment'] = mode or 'prepare'
     # Bind approval to the plan and all host-owned input material, without exposing it.

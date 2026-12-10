@@ -34,7 +34,7 @@ claim of a hard real-time shutdown bound.
 
 ## Read API
 
-All routes require inbound Basic authentication. Remote access requires the
+All routes require authentication. Basic remains the published baseline; the development source also supports [native sessions and read-only Bearer tokens](authentication.md). Remote access requires the
 configured TLS reverse proxy. Without an inventory access profile, authenticated
 readers share the configured sources. With a profile, current organization
 membership and explicit read grants filter the response; see

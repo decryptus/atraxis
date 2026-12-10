@@ -18,13 +18,19 @@ def absolute_path(value):
     return Path(value).absolute()
 
 
-def candidate(*, output, auth_file, listen_addr='127.0.0.1', listen_port=9810,
+def candidate(*, output, auth_file=None, auth_database=None, auth_origin=None, listen_addr='127.0.0.1', listen_port=9810,
               behind_tls_proxy=False, trusted_proxy_networks=None, source_id=None, source_kind=None,
               source_origin=None, source_credentials_file=None, source_ca_file=None,
               allow_source_loopback_http=False):
     path = absolute_path(output)
     general = dict(listen_addr=listen_addr, listen_port=listen_port, max_workers=4,
-                   auth_basic_file=str(absolute_path(auth_file)), behind_tls_proxy=behind_tls_proxy)
+                   behind_tls_proxy=behind_tls_proxy)
+    if auth_file is not None:
+        general['auth_basic_file'] = str(absolute_path(auth_file))
+    if auth_database is not None:
+        general['auth_database'] = str(absolute_path(auth_database))
+    if auth_origin is not None:
+        general['auth_origin'] = auth_origin
     if trusted_proxy_networks is not None:
         general['trusted_proxy_networks'] = list(trusted_proxy_networks)
     source_values = (source_id, source_kind, source_origin, source_credentials_file)
@@ -85,7 +91,9 @@ def write_config(path, document):
 def add_parser(commands):
     parser = commands.add_parser('setup', help='preview or explicitly write a validated starter configuration')
     parser.add_argument('--output', required=True)
-    parser.add_argument('--auth-file', required=True, help='existing HTTPdis htpasswd file; never a password')
+    parser.add_argument('--auth-file', help='existing HTTPdis htpasswd file; never a password')
+    parser.add_argument('--auth-database', help='existing private HTTPdis authentication database')
+    parser.add_argument('--auth-origin', help='public HTTPS origin for browser sessions')
     parser.add_argument('--listen-addr', default='127.0.0.1')
     parser.add_argument('--listen-port', type=int, default=9810)
     parser.add_argument('--behind-tls-proxy', action='store_true')

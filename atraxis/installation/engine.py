@@ -4,7 +4,7 @@ import json
 import socket
 
 from atraxis.installation.filesystem import open_root
-from atraxis.installation.validation import InstallError, credentials, decode, parse, require
+from atraxis.installation.validation import InstallError, credentials, decode, parse, require, source_credentials as validate_source, credential_filename
 
 
 def serialize(value):
@@ -45,6 +45,8 @@ class Engine:
         plan = parse(decode(raw))
         self._authority.check(plan)
         require(deployment is None or deployment in self.deployment_modes, 'deployment_denied', 'destination')
+        require(deployment != 'compose' or all(s.auth_mode == 'basic' for s in plan.sources),
+                'deployment_denied', 'sources')
         self.check_connection(plan)
         login, secrets, cas = self.validate_materials(
             plan, login, source_credentials, certificate, private_key, source_cas)
@@ -93,7 +95,7 @@ class Engine:
         require(type(source_credentials) is dict and set(source_credentials) == ids,
                 'invalid_secret', 'credentials')
         require(type(source_cas) is dict and set(source_cas) == ids, 'invalid_tls', 'sources')
-        secrets = {key: credentials(value) for key, value in source_credentials.items()}
+        secrets = {source.source_id: validate_source(source, source_credentials[source.source_id]) for source in plan.sources}
         cas = dict(source_cas)
         login = credentials(login, login=True)
         material.check(certificate, private_key, plan.server_name, tuple(cas.values()))
@@ -111,7 +113,9 @@ class Engine:
     def bundle(self, plan, login, secrets, certificate, private_key, cas, mode, directory):
         files = {'plan.json': serialize(plan.document()), 'server.crt': certificate, 'server.key': private_key}
         for source in plan.sources:
-            files['source-' + source.source_id + '.json'] = serialize(secrets[source.source_id])
+            secret = secrets[source.source_id]
+            files[credential_filename(source)] = ((secret['token'] + '\n').encode('ascii')
+                if source.auth_mode == 'bearer' else serialize(secret))
             files['source-' + source.source_id + '.ca.pem'] = cas[source.source_id]
         if plan.atropos:
             files.update(self.connection.render(login['username']))

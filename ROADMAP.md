@@ -1,8 +1,27 @@
 # Atraxis roadmap
 
-Updated 7 December 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 10 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
+
+## Native sessions and Bearer API — development, not published
+
+The development source adds opt-in HTTPdis SQLite/Argon2id authentication,
+HTTPS browser sessions, explicit logout and read-only inventory API tokens.
+Basic can remain explicitly configured during transition; native principals
+preserve the existing inventory/account/engine mappings. Local provisioning and
+configuration preview never overwrite existing files or restart services.
+The CLI/Textual inventory clients and Monit-Docker installation sources accept
+Bearer tokens. The guided inbound bundle remains Basic; sessions use explicit
+setup and a separate writable authentication store. See the
+[user migration guide](docs/authentication.md) and
+[contributor validation scope](docs/authentication-development.md).
+
+The web package and web-image lock adopt published Sonicprobe 0.3.67 for
+Python 3.15 SQLite compatibility. The separately pinned engine keeps 0.3.66.
+
+This is not a new release, a deployment or live qualification. Existing published
+archives, image pins and website/demo versions remain unchanged.
 
 ## 1.1.0rc2 — HTTPdis dependency candidate published
 

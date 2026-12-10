@@ -29,6 +29,18 @@ class _Handler(HttpReqHandler):
         super().handle()
 
     def authenticate(self, auth_users=None):
+        try:
+            return self._authenticate_checked(auth_users)
+        except HttpReqError as error:
+            if (error.code == 401 and self.get_context().auth_provider is not None
+                    and self.command in ('GET', 'HEAD')
+                    and self.path.split('?', 1)[0].startswith('/ui')
+                    and self.headers.get('Authorization') is None):
+                raise self.req_error(303, 'Sign in required',
+                    headers={'Location': '/auth', 'Cache-Control': 'no-store'}) from None
+            raise
+
+    def _authenticate_checked(self, auth_users=None):
         authorization = self.headers.get('Authorization')
         if not authorization:
             return super().authenticate(auth_users)
@@ -307,13 +319,42 @@ def build_context(config, service=None, *, rule_client_factory=None):
                 op=verb, name=name, to_auth=True, to_log=False,
                 at_start=(lambda options: collector.start()) if lifecycle else None,
                 at_stop=collector.stop if lifecycle else None)
-    context.init({'listen_addr': config.listen_addr, 'listen_port': config.listen_port,
-                  'max_workers': config.max_workers, 'auth_basic': 'Atraxis',
-                  'auth_basic_file': config.auth_basic_file, 'max_body_size': 1024,
-                  'server_version': 'Atraxis', 'sys_version': ''})
-    if not context.auth or not context.auth.users:
-        raise ValueError('empty_authentication_file')
+    options = {'listen_addr': config.listen_addr, 'listen_port': config.listen_port,
+               'max_workers': config.max_workers, 'max_body_size': 1024,
+               'server_version': 'Atraxis', 'sys_version': ''}
+    if config.auth_database is not None:
+        from atraxis.authentication import open_service, AtraxisAuthProvider
+        from atraxis.auth_web import register
+        service_auth = open_service(config.auth_database)
+        try:
+            provider = AtraxisAuthProvider(service_auth, config.auth_origin, config.auth_basic_file)
+            register(context, provider)
+            options['auth_provider'] = provider
+            context.init(options)
+            context.auth_store = service_auth.store
+            for command in context.named_commands.values():
+                if command.to_auth:
+                    command.handler = _account_navigation(command.handler)
+        except BaseException:
+            service_auth.store.close()
+            raise
+    else:
+        options.update(auth_basic='Atraxis', auth_basic_file=config.auth_basic_file)
+        context.init(options)
+        if not context.auth or not context.auth.users:
+            raise ValueError('empty_authentication_file')
     return context
+
+
+def _account_navigation(handler):
+    def respond(request):
+        response = handler(request)
+        if (isinstance(response, HttpResponse) and isinstance(response.data, str)
+                and any(k.lower() == 'content-type' and v.startswith('text/html') for k, v in response.header_items())
+                and '</header>' in response.data):
+            response.data = response.data.replace('</header>', '<a href="/auth">Account · Sign out</a></header>', 1)
+        return response
+    return respond
 
 
 def serve(config):
@@ -364,6 +405,8 @@ def run_context(context, handler, **server_options):
     finally:
         shutdown.set()
         watcher.join()
+        if hasattr(context, 'auth_store'):
+            context.auth_store.close()
         for signum, handler in previous.items():
             signal.signal(signum, handler)
     if cleanup_errors:

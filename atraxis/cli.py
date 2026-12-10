@@ -14,6 +14,8 @@ def main(argv=None):
     from atraxis.doctor import add_parser as add_doctor
     from atraxis.installation.batch import add_parser as add_install
     add_install(commands)
+    from atraxis.auth_commands import add_parser as add_auth
+    add_auth(commands)
     maintain = commands.add_parser('install-maintain', help='review/apply guided upgrade, rollback or recovery')
     maintain.add_argument('operation', choices=('recover', 'upgrade', 'rollback'))
     maintain.add_argument('--name', required=True)
@@ -54,6 +56,9 @@ def main(argv=None):
     from atraxis.configuration_commands import add_parser as add_sources_admin
     add_sources_admin(commands)
     options = parser.parse_args(argv)
+    if options.command == 'auth':
+        from atraxis.auth_commands import main as auth_main
+        return auth_main(options)
     if options.command == 'install-maintain':
         try:
             from atraxis.installation.lifecycle import main as maintain_main

@@ -18,7 +18,9 @@ general:
   listen_addr?: !!str
   listen_port?: !~~between(1,65535) 1
   max_workers?: !~~between(1,32) 1
-  auth_basic_file![1,]: !!str
+  auth_basic_file?[1,]: !!str
+  auth_database?[1,4096]: !!str
+  auth_origin?[1,2048]: !!str
   behind_tls_proxy?: false
   trusted_proxy_networks?: [ !!str ]
   rules_web_file?: !!str
@@ -60,7 +62,7 @@ class ServerConfig:
     listen_addr: str
     listen_port: int
     max_workers: int
-    auth_basic_file: str
+    auth_basic_file: str | None
     behind_tls_proxy: bool
     sources: tuple[SourceConfig, ...] = ()
     rules_web_file: str | None = None
@@ -74,6 +76,8 @@ class ServerConfig:
     configuration_path: str | None = None
     rules_web_observations: str | None = None
     trusted_proxy_networks: tuple[IPv4Network, ...] = ()
+    auth_database: str | None = None
+    auth_origin: str | None = None
 
 
 def _require(condition):
@@ -183,20 +187,33 @@ def parse_config(data, path):
             if configuration_origin is not None:
                 validate_origin(configuration_origin)
             configuration_file = str(configuration_file)
-        secret = general['auth_basic_file']
-        secret_path = Path(secret)
-        if not secret_path.is_absolute():
-            secret_path = Path(path).resolve().parent / secret_path
-        _require(secret_path.is_file())
-        with secret_path.open('rb') as stream:
-            credentials = stream.read(_MAX_CONFIG_BYTES + 1)
-        _require(0 < len(credentials) <= _MAX_CONFIG_BYTES)
+        secret = general.get('auth_basic_file')
+        database, auth_origin = general.get('auth_database'), general.get('auth_origin')
+        _require(secret is not None or database is not None)
+        _require((database is None) == (auth_origin is None))
+        if database is not None:
+            from atraxis.authentication import database_path
+            from httpdis.auth_browser import browser_origin
+            database = database_path(database, path)
+            _require(auth_origin == browser_origin(auth_origin))
+            for write_origin in (origin, accounts_origin, inventory_admin_origin, configuration_origin):
+                _require(write_origin is None or write_origin == auth_origin)
+        secret_path = None
+        if secret is not None:
+            secret_path = Path(secret)
+            if not secret_path.is_absolute():
+                secret_path = Path(path).resolve().parent / secret_path
+            _require(secret_path.is_file())
+            with secret_path.open('rb') as stream:
+                credentials = stream.read(_MAX_CONFIG_BYTES + 1)
+            _require(0 < len(credentials) <= _MAX_CONFIG_BYTES)
+            secret_path = str(secret_path)
         # Framework normalization stays data-only; no modules/plugins are loaded.
         normalized = parse_conf({'general': dict(listen_addr=str(address), listen_port=port,
-                                max_workers=workers, auth_basic_file=str(secret_path))})['general']
+                                max_workers=workers, auth_basic_file=secret_path)})['general']
         return ServerConfig(normalized['listen_addr'], normalized['listen_port'],
-                            normalized['max_workers'], str(secret_path), proxy, sources, mapping, origin, accounts, accounts_origin, inventory_access, inventory_admin_origin,
-                            configuration_file, configuration_origin, str(Path(path).absolute()), observations, networks)
+                            normalized['max_workers'], secret_path, proxy, sources, mapping, origin, accounts, accounts_origin, inventory_access, inventory_admin_origin,
+                            configuration_file, configuration_origin, str(Path(path).absolute()), observations, networks, database, auth_origin)
     except ConfigurationError:
         raise
     except (OSError, UnicodeError, ValueError, TypeError, RecursionError, yaml.YAMLError):

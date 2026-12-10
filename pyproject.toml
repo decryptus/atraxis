@@ -10,9 +10,10 @@ readme = "README.md"
 license = {file = "LICENSE"}
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 (GPLv3)"]
 requires-python = ">=3.11,<3.16"
-dependencies = ["dwho==0.3.70", "httpdis==0.8.0", "sonicprobe==0.3.66", "PyYAML==6.0.4"]
+dependencies = ["dwho==0.3.70", "httpdis==0.8.0", "sonicprobe==0.3.67", "PyYAML==6.0.4"]
 
 [project.optional-dependencies]
+auth = ["httpdis[auth]==0.8.0"]
 installer = ["cryptography==50.0.2", "legacycrypt; python_version >= '3.13'"]
 textual = ["dwho[textual]==0.3.70"]
 rules = ["atropos-client[observations]==1.0.7"]

@@ -113,3 +113,8 @@ It uses an explicit private operator profile; the status/inventory API stays rea
 
 See the [inventory search guide](inventory-search.md) for authorized search before
 pagination, combined filters, the CLI and Textual interfaces.
+
+## Native API tokens
+
+The development client accepts `auth_mode: bearer` with a private token file.
+See [authentication](authentication.md) for provisioning and expiry.
