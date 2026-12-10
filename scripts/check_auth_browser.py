@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from test_native_auth import NativeWebTests, PASSWORD
 
 
@@ -47,12 +47,12 @@ def main():
                         assert response.get(fixture.origin + '/v1/status?organization=default', headers=headers).status == 200
                         assert response.get(fixture.origin + '/v1/status?organization=hidden', headers=headers).status == 403
                         page.get_by_role('button', name='Revoke', exact=True).click()
-                        page.wait_for_function('document.querySelectorAll("#tokens li").length === 0')
+                        expect(page.locator("#tokens li")).to_have_count(0)
                         assert response.get(fixture.origin + '/v1/status?organization=default', headers=headers).status == 401
                     finally:
                         response.dispose()
                     assert page.locator('#secret').input_value() == ''
-                    page.add_style_tag(content='html { font-size: 200%; } body { font-size: 24px; }')
+                    page.evaluate("document.documentElement.style.fontSize = '200%'; document.body.style.fontSize = '24px';")
                     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                     page.screenshot(path=str(output / ('auth-' + label + '-account.png')), full_page=True)
                     page.get_by_role('link', name='Open inventory', exact=True).click()
