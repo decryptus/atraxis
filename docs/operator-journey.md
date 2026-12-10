@@ -19,6 +19,10 @@ Keep the chosen source revisions, project name and configuration revision in you
 private operator record. Configuration files and credentials belong outside the
 source checkouts and build contexts.
 
+The development source also provides [browser sessions and inventory API tokens](authentication.md).
+Use that guide for explicit provisioning and a reversible transition from the Basic
+reference configuration below.
+
 ## Provision each identity separately
 
 | Connection or authority | Provision | Does not grant |

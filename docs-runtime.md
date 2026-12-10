@@ -2,12 +2,15 @@
 
 Atraxis now has explicit `serve` and `check-config` commands. The same foreground
 process runs locally, under a service manager or in Docker. HTTPdis handles
-routing and Basic authentication; Sonicprobe supplies its worker infrastructure.
+routing and authentication; Sonicprobe supplies its worker infrastructure.
 XYS (Sonicprobe 0.3.60) validates a compiled, fixed configuration schema.
 DWho performs data-only configuration normalization. CLI entry points do not
 own domain behavior and never start a TUI or daemon implicitly.
 
 ## Installation and configuration
+
+The development source supports [native sessions and read-only Bearer tokens](docs/authentication.md)
+with explicit setup. The Basic instructions below describe the published baseline.
 
 For a validated starter configuration and step-by-step checks, use the
 [setup and diagnostic guide](docs/setup.md).

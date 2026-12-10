@@ -20,7 +20,7 @@ PROFILE_GROUPS = {
 PROFILE_FIELDS = frozenset(field for fields in PROFILE_GROUPS.values() for field in fields)
 ADVICE = {
     'invalid_document': 'Check the YAML syntax, duplicate keys, supported fields and file size.',
-    'invalid_runtime': 'Check the listener address/port, TLS proxy setting and readable nonempty htpasswd file.',
+    'invalid_runtime': 'Check the listener address/port, TLS proxy setting and readable authentication files and private native database when configured.',
     'invalid_sources': 'Check the source count, unique IDs, origins, credential/CA files and timing limits.',
     'invalid_profile': 'Check the private profile format, origin and referenced account/client files.',
     'invalid_accounts': 'Check the current account database, file permissions and format. No database was initialized.',
@@ -31,7 +31,7 @@ ADVICE = {
     'not_configured': 'Optional component is not configured.',
     'configured': 'Configuration is valid; connection and current observations have not been checked.',
     'profile_valid': 'Local profile and supported referenced files are valid; remote authority is not verified.',
-    'runtime_valid': 'Listener settings and authentication file are valid; actual login and TLS proxy are not tested.',
+    'runtime_valid': 'Listener settings and authentication file paths are valid; actual login and TLS proxy are not tested.',
     'fresh': 'Current observations were validated; this does not authorize an intervention.',
     'not_current': 'The source responded, but observations are stale, unavailable or not authoritative.',
     'authentication_error': 'Check the source username/password file and source-side authentication.',
