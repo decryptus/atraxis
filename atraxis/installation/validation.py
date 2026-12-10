@@ -127,6 +127,7 @@ class Source:
     source_id: str
     kind: str
     origin: str
+    auth_mode: str = 'basic'
 
 
 @dataclass(frozen=True, repr=False)
@@ -141,7 +142,8 @@ class Plan:
     def document(self):
         return {**({'atropos': True} if self.atropos else {}), 'version': 1, 'name': self.name, 'listen_address': self.listen_address,
                 'listen_port': self.listen_port, 'server_name': self.server_name,
-                'sources': [{'source_id': s.source_id, 'kind': s.kind, 'origin': s.origin} for s in self.sources]}
+                'sources': [dict(source_id=s.source_id, kind=s.kind, origin=s.origin,
+                                 **({'auth_mode': s.auth_mode} if s.auth_mode != 'basic' else {})) for s in self.sources]}
 
 
 def parse(document):
@@ -161,9 +163,11 @@ def parse(document):
         require(type(rows) is list and 1 <= len(rows) <= MAX_SOURCES)
         sources = []
         for row in rows:
-            require(type(row) is dict and set(row) == SOURCE_FIELDS)
+            require(type(row) is dict and SOURCE_FIELDS <= set(row) <= SOURCE_FIELDS | {'auth_mode'})
             require(row['kind'] in KINDS)
-            source = Source(identifier(row['source_id']), row['kind'], origin(row['origin']))
+            mode = row.get('auth_mode', 'basic')
+            require(mode == 'basic' or (mode == 'bearer' and row['kind'] == 'monit_docker'))
+            source = Source(identifier(row['source_id']), row['kind'], origin(row['origin']), mode)
             require(source.source_id not in {s.source_id for s in sources})
             sources.append(source)
         return Plan(name, str(bind), number, host, tuple(sources), document.get('atropos', False))
@@ -227,3 +231,21 @@ def credentials(value, *, login=False):
         identifier(value['username'])
         require(len(value['password']) >= 16, 'invalid_secret', 'credentials')
     return dict(value)
+
+
+TOKEN_PATTERN = re.compile(r'[A-Za-z0-9._~+/\-]+={0,2}')
+
+
+def source_credentials(source, value):
+    if source.auth_mode == 'basic':
+        return credentials(value)
+    require(source.auth_mode == 'bearer' and source.kind == 'monit_docker', 'invalid_secret', 'credentials')
+    require(type(value) is dict and set(value) == {'token'}, 'invalid_secret', 'credentials')
+    token = value['token']
+    require(type(token) is str and 0 < len(token) <= MAX_SECRET_BYTES
+            and TOKEN_PATTERN.fullmatch(token), 'invalid_secret', 'credentials')
+    return dict(token=token)
+
+
+def credential_filename(source):
+    return 'source-' + source.source_id + ('.token' if source.auth_mode == 'bearer' else '.json')

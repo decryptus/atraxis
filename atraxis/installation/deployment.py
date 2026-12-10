@@ -14,7 +14,7 @@ import time
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
 
-from atraxis.installation.validation import InstallError, require
+from atraxis.installation.validation import InstallError, require, credential_filename
 
 MODES = ('compose', 'systemd')
 SAFE_PATH = re.compile(r'/[A-Za-z0-9_./-]+')
@@ -83,6 +83,8 @@ def _compose(plan, public_files):
 
 def render(mode, plan, login, directory, *, connection=None):
     require(mode in MODES, 'deployment_denied', 'destination')
+    require(mode != 'compose' or all(s.auth_mode == 'basic' for s in plan.sources),
+            'deployment_denied', 'sources')
     if sys.version_info >= (3, 13):
         import legacycrypt as crypt
     else:
@@ -96,10 +98,11 @@ def render(mode, plan, login, directory, *, connection=None):
     sources = []
     mounted = ['atraxis.yml', 'users.htpasswd']
     for source in plan.sources:
-        auth, ca = f'source-{source.source_id}.json', f'source-{source.source_id}.ca.pem'
+        auth, ca = credential_filename(source), f'source-{source.source_id}.ca.pem'
         mounted.extend([auth, ca])
         sources.append(dict(source_id=source.source_id, kind=source.kind, origin=source.origin,
-                            credentials_file=auth, ca_file=ca))
+                            credentials_file=auth, ca_file=ca,
+                            **({'auth_mode': source.auth_mode} if source.auth_mode != 'basic' else {})))
     config = dict(auth_basic_file='users.htpasswd',
                   listen_addr=plan.listen_address if mode == 'systemd' else '127.0.0.1',
                   listen_port=plan.listen_port if mode == 'systemd' else 9810)

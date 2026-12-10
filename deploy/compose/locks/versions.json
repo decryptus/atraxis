@@ -48,6 +48,8 @@
       "PyJWT": "2.15.1",
       "PyYAML": "6.0.4",
       "Unidecode": "1.2.0",
+      "argon2-cffi": "25.1.0",
+      "argon2-cffi-bindings": "26.2.0",
       "atraxis": "1.1.0rc2",
       "atropos-client": "1.0.7",
       "certifi": "2026.10.23",

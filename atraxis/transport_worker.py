@@ -57,7 +57,7 @@ def fetch(document):
                 return {'outcome': 'configuration_error'}
             query = SearchQuery(**document['search_query'])
             route += ('&' if '?' in route else '?') + urlencode(query.parameters())
-        mode = source_auth_mode(document)
+        mode = source_auth_mode(document, client=document['kind'] in (INVENTORY_KIND, SEARCH_KIND))
         headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity',
                    'Connection': 'close', 'User-Agent': 'Atraxis-read-only/0.0.1'}
         if mode == 'none':

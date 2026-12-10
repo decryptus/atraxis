@@ -2,7 +2,8 @@
 
 Start the configured daemon with `atraxis serve --config /etc/atraxis/atraxis.yml`,
 then open `/ui` on its address, for example `http://127.0.0.1:9810/ui` locally.
-The browser asks for the same HTTP Basic credentials as the inventory API.
+With Basic configured, the browser asks for the same HTTP Basic credentials as the inventory API.
+The development source also supports [browser sessions and API tokens](authentication.md).
 For remote access, use the verified HTTPS reverse proxy described in the
 [runtime guide](../docs-runtime.md). Do not send credentials over remote HTTP.
 
@@ -171,7 +172,8 @@ OS-user isolation. The CLI selects a sole membership automatically. Use
 organization explicitly; `status` accepts the same option. Multiple memberships
 require an explicit choice, without fallback to global inventory.
 
-The browser manages HTTP Basic credentials; this screen has no application logout.
+With Basic alone, the browser manages HTTP Basic credentials and has no application logout.
+With native sessions enabled, the Account link provides explicit server-side logout.
 Close the browser session to clear cached credentials. Organization selection
 does not grant rule or account-administration rights; each surface checks its
 own identity mapping and current permissions.

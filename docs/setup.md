@@ -447,3 +447,9 @@ review. `operation_uncertain` may mean a service is stopped or already running.
 `runtime_changed`, `unsupported_installation` and `invalid_bundle` require
 restoring the supported original inputs or using the manual recovery procedure.
 No failure automatically deletes files, retries a write or starts another worker.
+
+## Session authentication setup
+
+For the development source, `setup` also accepts `--auth-database` and
+`--auth-origin`. See [sessions and API tokens](authentication.md) for explicit
+provisioning, configuration previews, transition and rollback.

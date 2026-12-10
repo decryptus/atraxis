@@ -15,7 +15,7 @@ from atraxis.installation import deployment, runtime
 from atraxis.installation.engine import seal, serialize
 from atraxis.installation.filesystem import DIRECTORY_FLAGS, MAX_BUNDLE_FILES, MAX_BUNDLE_BYTES, MAX_FILE_BYTES
 from atraxis.installation.host import _read
-from atraxis.installation.validation import InstallError, credentials, decode, identifier, parse, require
+from atraxis.installation.validation import InstallError, credentials, decode, identifier, parse, require, credential_filename
 
 OPERATIONS = ('recover', 'upgrade', 'rollback')
 METADATA_FIELDS = frozenset(('version', 'mode', 'runtime'))
@@ -113,10 +113,11 @@ def checked(engine, root, name, login):
     if plan.atropos:
         expected.update(engine.connection.render(login['username']))
     base = {'plan.json', 'complete.json', 'installation.json', 'server.crt', 'server.key'}
-    source_files = {f'source-{s.source_id}{suffix}' for s in plan.sources for suffix in ('.json', '.ca.pem')}
+    source_files = {name for s in plan.sources for name in (credential_filename(s), f'source-{s.source_id}.ca.pem')}
     require(set(files) == base | source_files | set(expected), 'unsupported_installation')
     require(all(files[key] == value for key, value in expected.items()), 'unsupported_installation')
-    secrets = {s.source_id: decode(files[f'source-{s.source_id}.json']) for s in plan.sources}
+    secrets = {s.source_id: ({'token': files[credential_filename(s)].decode('ascii').removesuffix('\n')}
+              if s.auth_mode == 'bearer' else decode(files[credential_filename(s)])) for s in plan.sources}
     cas = {s.source_id: files[f'source-{s.source_id}.ca.pem'] for s in plan.sources}
     login, secrets, cas = engine.validate_materials(plan, login, secrets, files['server.crt'], files['server.key'], cas)
     return plan, metadata, files, secrets, cas
