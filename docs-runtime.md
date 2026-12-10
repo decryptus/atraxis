@@ -12,14 +12,14 @@ own domain behavior and never start a TUI or daemon implicitly.
 For a validated starter configuration and step-by-step checks, use the
 [setup and diagnostic guide](docs/setup.md).
 
-Atraxis 1.0.10 supports Python 3.11, 3.12 and 3.13. On Python 3.13 the installer
+Atraxis 1.0.11 supports Python 3.11 through 3.15. On Python 3.13 and later the installer
 uses the legacycrypt compatibility module for the existing SHA-512 htpasswd format.
 The host also needs the libmagic shared library used by HTTPdis/python-magic
 (`libmagic1` on Debian-family installations). The Dockerfile installs it explicitly
 and checks daemon imports during the image build.
 
 ```sh
-python -m pip install atraxis==1.0.10
+python -m pip install atraxis==1.0.11
 atraxis check-config --config /etc/atraxis/atraxis.yml
 atraxis serve --config /etc/atraxis/atraxis.yml
 ```
@@ -100,7 +100,9 @@ The image build/runtime is validated by CI `docker-acceptance` job
 using synthetic sources and credentials. Run `docker build -t atraxis-acceptance:local .`
 then `python3 scripts/docker-acceptance.py --image atraxis-acceptance:local` to repeat
 the isolated checks. See the [validation guide](docs/contributing.md)
-for exact evidence and limits. There is no image publication workflow or deployment.
+for exact evidence and limits. This root Dockerfile is a development fixture; the
+published Docker Hub image is described in the [Docker image guide](docs/docker-image.md).
+This repository does not deploy services.
 
 ## Checks
 
