@@ -9,6 +9,9 @@ The account principal remains the existing username used by inventory, account
 and engine mappings. Authentication does not grant organization membership,
 inventory access, rule editing or execution rights.
 
+
+The development source requires Sonicprobe 0.3.67, including its SQLite timeout
+compatibility fix for Python 3.15. Install the declared dependencies together.
 ## Install and provision
 
 Install the reviewed source with `python -m pip install '.[auth]'`, or add the

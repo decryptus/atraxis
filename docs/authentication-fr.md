@@ -9,6 +9,9 @@ d’HTTPdis dans une base SQLite privée. Les mots de passe utilisent Argon2id.
 Le nom d’utilisateur reste celui des correspondances existantes : les droits
 d’inventaire, d’organisation et de règles ne sont pas modifiés.
 
+
+Le code en développement exige Sonicprobe 0.3.67, qui corrige les délais
+d’attente SQLite sur Python 3.15. Installer ensemble les dépendances déclarées.
 ## Préparer la transition
 
 1. Installer le code relu avec `python -m pip install '.[auth]'` sous l’utilisateur

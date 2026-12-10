@@ -17,6 +17,9 @@ setup and a separate writable authentication store. See the
 [user migration guide](docs/authentication.md) and
 [contributor validation scope](docs/authentication-development.md).
 
+The web package and web-image lock adopt published Sonicprobe 0.3.67 for
+Python 3.15 SQLite compatibility. The separately pinned engine keeps 0.3.66.
+
 This is not a new release, a deployment or live qualification. Existing published
 archives, image pins and website/demo versions remain unchanged.
 
