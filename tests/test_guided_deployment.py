@@ -18,7 +18,7 @@ from test_installation import LOGIN, material, https_fixture, monit, plan, polic
 
 class DeploymentTests(unittest.TestCase):
     def test_compose_scopes_mounts_and_contains_no_plaintext_login(self):
-        data = parse(plan())
+        data = parse(dict(plan(), access_mode='basic'))
         with patch('os.geteuid', return_value=10001):
             files = deployment.render('compose', data, LOGIN, Path('/srv/atraxis/pilot'))
         self.assertNotIn(LOGIN['password'].encode(), b''.join(files.values()))
@@ -38,6 +38,12 @@ class DeploymentTests(unittest.TestCase):
                                      './source-monit.json','./source-monit.ca.pem'})
         self.assertTrue(all(v['read_only'] and not v['bind']['create_host_path']
                             for v in tls['volumes'] + web['volumes']))
+
+    def test_pinned_compose_requires_explicit_basic_before_writes(self):
+        engine = Engine(policy(), deployment_modes=('compose',))
+        with self.assertRaisesRegex(InstallError, 'deployment_denied'):
+            engine.prepare(serialize(plan()), login=LOGIN, source_credentials={}, certificate=b'',
+                           private_key=b'', source_cas={}, deployment='compose')
 
     def test_mode_must_be_host_authorized_before_effects(self):
         with self.assertRaisesRegex(InstallError, 'deployment_denied'):
@@ -62,7 +68,10 @@ class DeploymentTests(unittest.TestCase):
             cert, key, _ = material()
             def launch(mode, parsed, directory):
                 self.assertEqual(mode, 'systemd')
-                self.assertNotIn(LOGIN['password'].encode(), (directory / 'users.htpasswd').read_bytes())
+                self.assertFalse((directory / 'users.htpasswd').exists())
+                config = json.loads((directory / 'atraxis.yml').read_bytes())['general']
+                self.assertNotIn('auth_basic_file', config)
+                self.assertEqual(Path(config['auth_database']).stat().st_mode & 0o777, 0o600)
                 self.assertFalse((directory / 'login.json').exists())
                 # Use the source checkout in tests, even in an uninstalled repository.
                 env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
@@ -80,12 +89,26 @@ class DeploymentTests(unittest.TestCase):
                     serialize(doc), login=LOGIN, source_credentials={'monit': LOGIN}, certificate=cert,
                     private_key=key, source_cas={'monit': ca}, deployment='systemd')
             self.assertTrue(result['services_started'])
+            from atraxis.installation import lifecycle
+            from atraxis.authentication import INVENTORY_SCOPE, open_service
+            engine = Engine(policy(url), root, deployment_modes=('systemd',))
+            database = deployment.auth_database(Path(folder) / doc['name'], doc['name'])
+            service = open_service(database)
+            try:
+                grant = service.issue_token(LOGIN['username'], (INVENTORY_SCOPE,), 120)
+                self.assertEqual(lifecycle.review(engine, root, 'recover', doc['name'], LOGIN)['status'],
+                                 'unverified')
+                with self.assertRaisesRegex(InstallError, 'authentication_failed'):
+                    lifecycle.review(engine, root, 'recover', doc['name'], dict(LOGIN, password='wrong-long-password'))
+                self.assertEqual(service.authenticate_token(grant.secret).principal, LOGIN['username'])
+            finally:
+                service.store.close()
             self.assertGreaterEqual(len(seen), 2)
 
     def test_engine_connection_is_explicit_and_mounts_only_private_client_files(self):
         from types import SimpleNamespace
         from atraxis.installation.connection import CONNECTION_FILES
-        doc = dict(plan(), atropos=True)
+        doc = dict(plan(), atropos=True, access_mode='basic')
         with self.assertRaisesRegex(InstallError, 'deployment_denied'):
             Engine(policy()).preview(serialize(doc))
         files = deployment.render('compose', parse(doc), LOGIN, Path('/srv/atraxis/pilot'),

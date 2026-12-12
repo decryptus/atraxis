@@ -58,6 +58,10 @@ class InstallWizard(App):
                     yield Label('Listen port')
                     yield Input(str(self.template.listen_port), id='port', max_length=5)
             with Vertical(id='page1'):
+                yield Label('Atraxis access')
+                yield Select([('Browser session and Bearer API token', 'bearer'),
+                              ('Legacy Basic (required by the pinned Compose image)', 'basic')],
+                             value=self.template.access_mode, allow_blank=False, id='access-mode')
                 yield Label('Installation login')
                 yield Input(placeholder='Username', id='login', max_length=128)
                 yield Input(placeholder='Password (16 or more characters)', password=True,
@@ -136,7 +140,7 @@ class InstallWizard(App):
         number = self.value('port')
         require(number.isascii() and number.isdecimal(), 'invalid_port', 'listen_port')
         data = self.template.document()
-        data.update(name=self.value('name'), server_name=self.value('host'),
+        data.update(access_mode=self.query_one('#access-mode', Select).value, name=self.value('name'), server_name=self.value('host'),
                     listen_address=self.value('address'), listen_port=int(number))
         if self.engine.connection is not None:
             data['atropos'] = self.query_one('#atropos', Checkbox).value
@@ -180,13 +184,15 @@ class InstallWizard(App):
                     plan = preview['plan']
                     require(self.deployment() != 'compose' or all(s.get('auth_mode', 'basic') == 'basic' for s in plan['sources']),
                             'deployment_denied', 'sources')
+                    require(self.deployment() != 'compose' or plan['access_mode'] == 'basic',
+                            'deployment_denied', 'credentials')
                     engine_review = preview['engine']
                     self.inputs()
                     rows = [f"{s['source_id']}   {s['kind']}   {s['origin']}   {s.get('auth_mode', 'basic')}" for s in plan['sources']]
                     self.query_one('#review', Static).update('\n'.join([
                         f"Installation   {plan['name']}", f"Server   {plan['server_name']}",
                         f"Listener   {plan['listen_address']}:{plan['listen_port']}",
-                        f"Login   {self.value('login')} · TLS verified during application", '', *rows, '',
+                        f"Atraxis access   {plan['access_mode']}", f"Login   {self.value('login')} · TLS verified during application", '', *rows, '',
                         ('Prepare checks TLS and source logins, then writes a private bundle.' if not self.deployment()
                          else f'Install and start via {self.deployment()}. HTTPS readiness will be checked.'),
                         (f"Atropos {engine_review['origin']} · {engine_review['subject']} / "

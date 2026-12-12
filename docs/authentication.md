@@ -66,12 +66,18 @@ test both logins and the current grants before removing Basic. A second
 To roll back the configuration, select the preserved original; keep the new
 database for investigation or a later retry. There is no automatic fallback.
 
-The guided wizard still provisions the inbound Basic reference bundle. Use the
-explicit authentication setup above for sessions. A modified bundle is outside
-`install-maintain`'s immutable reference profile and is refused, never rewritten.
-Preserve the application environment, configuration and authentication database
-separately for upgrades. Stop the service before copying the SQLite database for
-a cold backup; restore its ownership and private permissions before starting.
+New guided native installations provision the installation login for browser sessions and
+Bearer API access. The wizard selects this mode by default. Batch plans accept
+`plan.access_mode: bearer` (default) or `plan.access_mode: basic`. This setting
+controls incoming Atraxis access. Each upstream source has its own credentials.
+The pinned guided Compose image supports only explicit Basic. Existing deployments
+retain their configured authentication when recovered or upgraded.
+
+Keep the private SQLite file `.auth-<installation>.sqlite` in the installation
+root. Recovery, upgrade and rollback reuse that database, including token revocations.
+Stop the service before making a cold backup. At startup, a single warning gives
+the number of Basic usernames without an enabled native account, if any. Once
+all accounts are provisioned, verify clients have switched before disabling Basic.
 
 ## Browser access
 

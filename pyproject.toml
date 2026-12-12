@@ -14,7 +14,7 @@ dependencies = ["dwho==0.3.70", "httpdis==0.8.0", "sonicprobe==0.3.67", "PyYAML=
 
 [project.optional-dependencies]
 auth = ["httpdis[auth]==0.8.0"]
-installer = ["cryptography==50.0.2", "legacycrypt; python_version >= '3.13'"]
+installer = ["httpdis[auth]==0.8.0", "cryptography==50.0.2", "legacycrypt; python_version >= '3.13'"]
 textual = ["dwho[textual]==0.3.70"]
 rules = ["atropos-client[observations]==1.0.7"]
 

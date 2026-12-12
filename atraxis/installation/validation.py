@@ -138,9 +138,10 @@ class Plan:
     server_name: str
     sources: tuple[Source, ...]
     atropos: bool = False
+    access_mode: str = 'bearer'
 
     def document(self):
-        return {**({'atropos': True} if self.atropos else {}), 'version': 1, 'name': self.name, 'listen_address': self.listen_address,
+        return {**({'atropos': True} if self.atropos else {}), 'access_mode': self.access_mode, 'version': 1, 'name': self.name, 'listen_address': self.listen_address,
                 'listen_port': self.listen_port, 'server_name': self.server_name,
                 'sources': [dict(source_id=s.source_id, kind=s.kind, origin=s.origin,
                                  **({'auth_mode': s.auth_mode} if s.auth_mode != 'basic' else {})) for s in self.sources]}
@@ -148,9 +149,11 @@ class Plan:
 
 def parse(document):
     try:
-        require(type(document) is dict and PLAN_FIELDS <= set(document) <= PLAN_FIELDS | {'atropos'})
+        require(type(document) is dict and PLAN_FIELDS <= set(document) <= PLAN_FIELDS | {'atropos', 'access_mode'})
         require(type(document['version']) is int and document['version'] == 1)
         require(type(document.get('atropos', False)) is bool)
+        access_mode = document.get('access_mode', 'bearer')
+        require(access_mode in ('bearer', 'basic'))
         name = identifier(document['name'])
         bind = address(document['listen_address'])
         require(bind.version == 4, 'invalid_address', 'listen_address')
@@ -170,7 +173,7 @@ def parse(document):
             source = Source(identifier(row['source_id']), row['kind'], origin(row['origin']), mode)
             require(source.source_id not in {s.source_id for s in sources})
             sources.append(source)
-        return Plan(name, str(bind), number, host, tuple(sources), document.get('atropos', False))
+        return Plan(name, str(bind), number, host, tuple(sources), document.get('atropos', False), access_mode)
     except InstallError:
         raise
     except (TypeError, ValueError, KeyError, RecursionError):

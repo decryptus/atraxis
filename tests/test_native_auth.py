@@ -130,6 +130,33 @@ class NativeWebTests(unittest.TestCase):
         self.assertEqual(self.request('/auth/logout', {}, headers)[0], 200)
         self.assertEqual(self.request('/auth/session', headers=headers)[0], 401)
 
+    def test_manual_setup_defaults_to_sibling_native_database(self):
+        from atraxis.setup import candidate
+        output = self.root / 'new.yml'
+        _path, document = candidate(output=output, auth_origin=self.origin)
+        self.assertEqual(document['general']['auth_database'], str(self.db))
+        self.assertNotIn('auth_basic_file', document['general'])
+
+    def test_basic_migration_warning_is_aggregate_and_only_at_startup(self):
+        path = self.root / 'users'
+        alice = path.read_text()
+        path.write_text(alice + alice.replace('alice:', 'legacy:'))
+        config = load_config(self.path)
+        with self.assertLogs('atraxis.server', level='WARNING') as mixed:
+            context = build_context(config, FixtureService())
+        context.auth_store.close()
+        self.assertEqual(len(mixed.output), 1)
+        self.assertIn('1 Basic account', mixed.output[0])
+        self.assertNotIn('legacy', mixed.output[0])
+        with self.assertLogs('atraxis.server', level='WARNING') as basic:
+            build_context(replace(config, auth_database=None, auth_origin=None), FixtureService())
+        self.assertEqual(len(basic.output), 1)
+        self.assertIn('2 Basic account', basic.output[0])
+        path.write_text(alice)
+        with self.assertNoLogs('atraxis.server', level='WARNING'):
+            build_context(config, FixtureService()).auth_store.close()
+            build_context(replace(config, auth_basic_file=None), FixtureService()).auth_store.close()
+
     def test_no_fallback_or_mixed_credentials(self):
         headers = self.login()
         basic = 'Basic ' + base64.b64encode(b'alice:synthetic-password').decode()

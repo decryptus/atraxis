@@ -12,8 +12,8 @@ Basic can remain explicitly configured during transition; native principals
 preserve the existing inventory/account/engine mappings. Local provisioning and
 configuration preview never overwrite existing files or restart services.
 The CLI/Textual inventory clients and Monit-Docker installation sources accept
-Bearer tokens. The guided inbound bundle remains Basic; sessions use explicit
-setup and a separate writable authentication store. See the
+Bearer tokens. New guided native installations provision a separate writable authentication store for
+browser sessions and Bearer API access. The pinned Compose image requires explicit Basic. See the
 [user migration guide](docs/authentication.md) and
 [contributor validation scope](docs/authentication-development.md).
 

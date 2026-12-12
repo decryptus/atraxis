@@ -62,7 +62,7 @@ class GuidedEngineTests(WebEngineFixture):
         with tempfile.TemporaryDirectory() as folder, https_fixture(payload=monit) as (url, ca, seen):
             root = Root(os.open(folder, DIRECTORY_FLAGS))
             self.addCleanup(root.close)
-            doc = dict(plan(url), atropos=True)
+            doc = dict(plan(url), atropos=True, access_mode='basic')
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 doc['listen_port'] = sock.getsockname()[1]
@@ -96,7 +96,7 @@ class GuidedEngineTests(WebEngineFixture):
         with tempfile.TemporaryDirectory() as folder, https_fixture(payload=monit) as (url, ca, seen):
             root = Root(os.open(folder, DIRECTORY_FLAGS))
             self.addCleanup(root.close)
-            doc = dict(plan(url), atropos=True)
+            doc = dict(plan(url), atropos=True, access_mode='basic')
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 doc['listen_port'] = sock.getsockname()[1]
@@ -150,7 +150,7 @@ class GuidedEngineTests(WebEngineFixture):
         with tempfile.TemporaryDirectory() as folder, https_fixture(payload=monit) as (url, ca, seen):
             root = Root(os.open(folder, DIRECTORY_FLAGS))
             self.addCleanup(root.close)
-            doc = dict(plan(url), atropos=True)
+            doc = dict(plan(url), atropos=True, access_mode='basic')
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 doc['listen_port'] = sock.getsockname()[1]

@@ -32,12 +32,16 @@ Les origines des écrans d’écriture doivent correspondre. Le proxy doit trans
 Host, Cookie et Authorization et ne pas imposer une seconde connexion Basic sur
 les routes de session. Le mode HTTP est réservé aux adresses loopback de test.
 
-L’assistant guidé continue de créer son installation Basic de référence. La
-configuration de sessions passe par les commandes explicites ci-dessus.
-`atraxis setup` accepte aussi `--auth-database` et `--auth-origin`. Une installation
-guidée modifiée sort du périmètre d’`install-maintain`, qui la refuse sans réécrire
-les données. Sauvegarder séparément l’environnement, la configuration et la base ;
-arrêter le service avant une copie à froid de SQLite.
+Une installation native neuve crée par défaut le compte pour la connexion web et
+les jetons Bearer. Le plan accepte `plan.access_mode: bearer` ou, sur demande,
+`plan.access_mode: basic`. L’image Compose guidée actuelle exige ce choix explicite
+de Basic. Chaque source amont conserve son propre mode d’accès.
+
+La base privée `.auth-<installation>.sqlite` se trouve à la racine des installations.
+Les opérations de maintenance la conservent, ainsi que les révocations. Arrêter le
+service avant sa sauvegarde à froid. Au démarrage, un seul avertissement indique
+combien de comptes Basic restent sans compte natif actif. Vérifier la migration
+des clients avant de retirer Basic.
 
 ## Utilisation
 

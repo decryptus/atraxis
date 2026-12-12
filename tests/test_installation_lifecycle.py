@@ -24,11 +24,14 @@ class LifecycleTests(unittest.TestCase):
         self.root = Root(os.open(temporary.name, DIRECTORY_FLAGS))
         self.addCleanup(self.root.close)
         self.engine = Engine(policy(), self.root, deployment_modes=('compose',))
-        self.plan = parse(plan())
+        self.plan = parse(dict(plan(), access_mode='basic'))
         cert, key, ca = material()
         with patch.object(deployment, 'WEB_IMAGE', OLD_IMAGE):
             files = self.engine.bundle(self.plan, LOGIN, {'monit': LOGIN}, cert, key,
                                        {'monit': ca}, 'compose', self.folder / self.plan.name)
+        # Reproduce the on-disk plan produced before access_mode existed.
+        files['plan.json'] = serialize(plan())
+        files = seal(files)
         self.root.create(self.plan.name, files)
         self.original = files
 

@@ -1,6 +1,7 @@
 """HTTPdis adapter; authentication and process lifecycle stay outside the core."""
 from ipaddress import ip_address
 import json
+import logging
 import signal
 import threading
 
@@ -322,12 +323,17 @@ def build_context(config, service=None, *, rule_client_factory=None):
     options = {'listen_addr': config.listen_addr, 'listen_port': config.listen_port,
                'max_workers': config.max_workers, 'max_body_size': 1024,
                'server_version': 'Atraxis', 'sys_version': ''}
+    basic_users = ()
     if config.auth_database is not None:
         from atraxis.authentication import open_service, AtraxisAuthProvider
         from atraxis.auth_web import register
         service_auth = open_service(config.auth_database)
         try:
             provider = AtraxisAuthProvider(service_auth, config.auth_origin, config.auth_basic_file)
+            if provider.basic:
+                with service_auth.store.transaction() as tx:
+                    basic_users = [user for user in provider.basic.users
+                                   if not (tx.get('accounts', user) or {}).get('enabled')]
             register(context, provider)
             options['auth_provider'] = provider
             context.init(options)
@@ -343,6 +349,11 @@ def build_context(config, service=None, *, rule_client_factory=None):
         context.init(options)
         if not context.auth or not context.auth.users:
             raise ValueError('empty_authentication_file')
+        basic_users = context.auth.users
+    if basic_users:
+        logging.getLogger(__name__).warning(
+            'auth_basic_accounts_pending: %d Basic account(s) have no enabled native account; '
+            'provision these accounts and migrate API clients to Bearer', len(basic_users))
     return context
 
 
