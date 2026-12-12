@@ -47,6 +47,7 @@ class Engine:
         require(deployment is None or deployment in self.deployment_modes, 'deployment_denied', 'destination')
         require(deployment != 'compose' or all(s.auth_mode == 'basic' for s in plan.sources),
                 'deployment_denied', 'sources')
+        require(deployment != 'compose' or plan.access_mode == 'basic', 'deployment_denied', 'credentials')
         self.check_connection(plan)
         login, secrets, cas = self.validate_materials(
             plan, login, source_credentials, certificate, private_key, source_cas)
@@ -65,11 +66,23 @@ class Engine:
                 from atraxis.installation import deployment as manager
                 directory = manager.host_directory(root, plan.name)
                 manager.preflight(deployment, plan, directory.parent)
+            database = None
+            if deployment and plan.access_mode == 'bearer':
+                from atraxis.auth_commands import initialize
+                database = manager.auth_database(directory, plan.name)
+                # Refuse orphaned stores before publishing a bundle that references one.
+                require(not database.exists() and not database.is_symlink(),
+                        'destination_exists', 'credentials')
             files = self.bundle(plan, login, secrets, certificate, private_key, cas,
                                 deployment, directory if deployment else None)
             result = root.create(plan.name, files)
             if deployment is None:
                 return result
+            if database is not None:
+                try:
+                    initialize(database, login['username'], login['password'])
+                except (OSError, ValueError):
+                    raise InstallError('deployment_failed', 'credentials') from None
             from atraxis.config import ConfigurationError, load_config
             try:
                 load_config(directory / 'atraxis.yml')
@@ -77,7 +90,7 @@ class Engine:
                 raise InstallError('deployment_failed', 'destination') from None
             reservation.close()
             manager.start(deployment, plan, directory)
-            manager.verify(plan, certificate, login)
+            manager.verify(plan, certificate, login, database=database)
             if plan.atropos:
                 try:
                     self.connection.check()
@@ -98,6 +111,9 @@ class Engine:
         secrets = {source.source_id: validate_source(source, source_credentials[source.source_id]) for source in plan.sources}
         cas = dict(source_cas)
         login = credentials(login, login=True)
+        if plan.access_mode == 'bearer':
+            from httpdis.auth_backend import MAX_PASSWORD_BYTES
+            require(len(login['password'].encode('utf-8')) <= MAX_PASSWORD_BYTES, 'invalid_secret', 'credentials')
         material.check(certificate, private_key, plan.server_name, tuple(cas.values()))
         return login, secrets, cas
 
@@ -110,7 +126,7 @@ class Engine:
         if plan.atropos:
             self.connection.check()
 
-    def bundle(self, plan, login, secrets, certificate, private_key, cas, mode, directory):
+    def bundle(self, plan, login, secrets, certificate, private_key, cas, mode, directory, *, auth_installation=None):
         files = {'plan.json': serialize(plan.document()), 'server.crt': certificate, 'server.key': private_key}
         for source in plan.sources:
             secret = secrets[source.source_id]
@@ -123,8 +139,12 @@ class Engine:
             files['login.json'] = serialize(login)
         else:
             from atraxis.installation import deployment, runtime
-            files.update(deployment.render(mode, plan, login, directory, connection=self.connection))
-            files['installation.json'] = serialize(dict(version=1, mode=mode, runtime=runtime.current(mode)))
+            metadata = dict(version=1, mode=mode, runtime=runtime.current(mode))
+            if plan.access_mode == 'bearer':
+                metadata.update(auth_installation=auth_installation or plan.name, auth_admin=login['username'])
+            files.update(deployment.render(mode, plan, login, directory, connection=self.connection,
+                                           auth_installation=auth_installation))
+            files['installation.json'] = serialize(metadata)
         return seal(files)
 
 

@@ -13,9 +13,10 @@ intervention. They run locally as the operator, not through a browser endpoint.
 
 Create a directory owned by your service/operator account, with no group or
 other write permission. The examples use `/etc/atraxis`; choose a directory you
-own if installing without root. Prepare an HTTPdis-compatible htpasswd file with
-a strong password hash using your normal administration tools. Keep it private.
-`setup` references this file; it never asks for or prints a password.
+own if installing without root. For a development installation with the auth extra,
+create the first account with `atraxis auth init --database /etc/atraxis/auth.db
+--username operator`. Enter the password at the hidden prompt. For an explicit
+Basic installation, prepare a private htpasswd file and use `--auth-file`.
 
 For a source, prepare a separate private JSON credentials file containing its
 `username` and `password` fields. Use an account allowed to read that component's
@@ -25,10 +26,13 @@ credentials are separate.
 
 ## Review a starter configuration
 
+The development example below uses sessions and Bearer. With the published Basic
+release, replace the auth-origin option with `--auth-file /etc/atraxis/users.htpasswd`.
+
 ```sh
 atraxis setup \
   --output /etc/atraxis/atraxis.yml \
-  --auth-file /etc/atraxis/users.htpasswd \
+  --auth-origin https://console.example.net \
   --source-id server-a \
   --source-kind monit_docker \
   --source-origin https://monit.example.net \
@@ -330,6 +334,7 @@ deployment: systemd  # prepare, systemd or compose; must be host-authorized
 plan:
   version: 1
   name: site
+  access_mode: bearer   # default for new installs; pinned Compose requires explicit basic
   listen_address: 127.0.0.1
   listen_port: 8443
   server_name: console.example.test

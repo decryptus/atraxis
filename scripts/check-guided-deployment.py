@@ -60,6 +60,8 @@ def main(mode):
         name = 'guided-' + uuid4().hex[:12]
         directory = Path(temp) / name
         doc = dict(plan(url), name=name)
+        if mode == 'compose':
+            doc['access_mode'] = 'basic'
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             doc['listen_port'] = sock.getsockname()[1]

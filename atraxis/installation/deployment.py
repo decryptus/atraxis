@@ -81,10 +81,7 @@ def _compose(plan, public_files):
     return {'name': 'atraxis-' + plan.name, 'services': {'tls': proxy, 'web': web}}
 
 
-def render(mode, plan, login, directory, *, connection=None):
-    require(mode in MODES, 'deployment_denied', 'destination')
-    require(mode != 'compose' or all(s.auth_mode == 'basic' for s in plan.sources),
-            'deployment_denied', 'sources')
+def basic_hash(login):
     if sys.version_info >= (3, 13):
         import legacycrypt as crypt
     else:
@@ -94,17 +91,37 @@ def render(mode, plan, login, directory, *, connection=None):
     except (ValueError, OSError):
         hashed = None
     require(hashed and hashed.startswith('$6$rounds=200000$'), 'invalid_secret', 'credentials')
-    files = {'users.htpasswd': f"{login['username']}:{hashed}\n".encode()}
+    return f"{login['username']}:{hashed}\n".encode()
+
+
+def auth_database(directory, installation):
+    from atraxis.installation.validation import identifier
+    return directory.parent / ('.auth-' + identifier(installation) + '.sqlite')
+
+
+def render(mode, plan, login, directory, *, connection=None, auth_installation=None):
+    require(mode in MODES, 'deployment_denied', 'destination')
+    require(mode != 'compose' or all(s.auth_mode == 'basic' for s in plan.sources),
+            'deployment_denied', 'sources')
+    require(mode != 'compose' or plan.access_mode == 'basic', 'deployment_denied', 'credentials')
+    files = {}
+    if plan.access_mode == 'basic':
+        files['users.htpasswd'] = basic_hash(login)
     sources = []
-    mounted = ['atraxis.yml', 'users.htpasswd']
+    mounted = ['atraxis.yml', *files]
     for source in plan.sources:
         auth, ca = credential_filename(source), f'source-{source.source_id}.ca.pem'
         mounted.extend([auth, ca])
         sources.append(dict(source_id=source.source_id, kind=source.kind, origin=source.origin,
                             credentials_file=auth, ca_file=ca,
                             **({'auth_mode': source.auth_mode} if source.auth_mode != 'basic' else {})))
-    config = dict(auth_basic_file='users.htpasswd',
-                  listen_addr=plan.listen_address if mode == 'systemd' else '127.0.0.1',
+    if plan.access_mode == 'basic':
+        config = dict(auth_basic_file='users.htpasswd')
+    else:
+        host = f'[{plan.server_name}]' if ':' in plan.server_name else plan.server_name
+        config = dict(auth_database=str(auth_database(directory, auth_installation or plan.name)),
+                      auth_origin=f'https://{host}:{plan.listen_port}')
+    config.update(listen_addr=plan.listen_address if mode == 'systemd' else '127.0.0.1',
                   listen_port=plan.listen_port if mode == 'systemd' else 9810)
     if mode == 'compose':
         config.update(behind_tls_proxy=True, trusted_proxy_networks=['127.0.0.1/32'])
@@ -190,14 +207,29 @@ def start(mode, plan, directory):
     require(started.returncode == 0, 'startup_uncertain', 'destination')
 
 
-def verify(plan, certificate, login, timeout=45):
+def verify(plan, certificate, login, timeout=45, *, database=None):
+    if plan.access_mode == 'basic':
+        value = base64.b64encode((login['username'] + ':' + login['password']).encode()).decode()
+        return _verify_ready(plan, certificate, 'Basic ' + value, timeout)
+    from atraxis.authentication import INVENTORY_SCOPE, open_service
+    service = open_service(database)
+    try:
+        grant = service.issue_token(login['username'], (INVENTORY_SCOPE,), timeout + 60)
+        try:
+            return _verify_ready(plan, certificate, 'Bearer ' + grant.secret, timeout)
+        finally:
+            service.revoke_token(grant.credential_id)
+    finally:
+        service.store.close()
+
+
+def _verify_ready(plan, certificate, authorization, timeout):
     leaf = x509.load_pem_x509_certificates(certificate)[0]
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_verify_locations(cadata=leaf.public_bytes(Encoding.PEM).decode())
     tls.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
     pinned = leaf.public_bytes(Encoding.DER)
-    auth = base64.b64encode((login['username'] + ':' + login['password']).encode()).decode()
     denied_anonymous = False
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -207,7 +239,7 @@ def verify(plan, certificate, login, timeout=45):
                 connection.sock = tls.wrap_socket(raw, server_hostname=plan.server_name)
                 require(connection.sock.getpeercert(binary_form=True) == pinned,
                         'startup_uncertain', 'tls')
-                headers = {'Authorization': 'Basic ' + auth} if denied_anonymous else {}
+                headers = {'Authorization': authorization} if denied_anonymous else {}
                 connection.request('GET', '/readyz', headers=headers)
                 response = connection.getresponse()
                 if not denied_anonymous:

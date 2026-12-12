@@ -25,6 +25,8 @@ def candidate(*, output, auth_file=None, auth_database=None, auth_origin=None, l
     path = absolute_path(output)
     general = dict(listen_addr=listen_addr, listen_port=listen_port, max_workers=4,
                    behind_tls_proxy=behind_tls_proxy)
+    if auth_file is None and auth_database is None:
+        auth_database = path.parent / 'auth.db'
     if auth_file is not None:
         general['auth_basic_file'] = str(absolute_path(auth_file))
     if auth_database is not None:
@@ -92,7 +94,7 @@ def add_parser(commands):
     parser = commands.add_parser('setup', help='preview or explicitly write a validated starter configuration')
     parser.add_argument('--output', required=True)
     parser.add_argument('--auth-file', help='existing HTTPdis htpasswd file; never a password')
-    parser.add_argument('--auth-database', help='existing private HTTPdis authentication database')
+    parser.add_argument('--auth-database', help='existing private HTTPdis database (default: auth.db next to the new configuration)')
     parser.add_argument('--auth-origin', help='public HTTPS origin for browser sessions')
     parser.add_argument('--listen-addr', default='127.0.0.1')
     parser.add_argument('--listen-port', type=int, default=9810)
