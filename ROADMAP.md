@@ -30,8 +30,11 @@ OAuth remains disabled and no new OAuth/MCP endpoint is introduced in Atraxis.
 The independently published Atropos 1.0.7 engine keeps its HTTPdis 0.7.2 lock.
 The [GitHub prerelease](https://github.com/decryptus/atraxis/releases/tag/v1.1.0rc2)
 was published on 7 December 2026 from the exact tested CI archives after all
-eleven required PR workflows passed. Fresh G1/G2/G3 qualification remains
-separate; this dependency change requires full G3. Existing stable packages, images and
+eleven required PR workflows passed. The automatic two-hour synthetic G3
+[run](https://github.com/decryptus/atraxis/actions/runs/47921185295) on the exact
+candidate wheel finished successfully the same day. Fresh G1/G2/G3 qualification
+remains separate and G3 stays open until that evidence is reviewed; this dependency
+change requires full G3. Existing stable packages, images and
 qualification evidence are immutable. See [candidate notes](docs/releases/1.1.0rc2.md).
 
 ## 1.1.0rc1 — guided installation candidate published
@@ -54,7 +57,10 @@ was published on 5 December 2026 from the exact tested CI archives. It includes 
 Python base/PyYAML inputs. PR CI checks coupled image, dependency and release
 versions before builds. Dependabot excludes inputs that need custom lock updates;
 maintainers must prepare complete PRs and continue to triage security alerts.
-Stable remains 1.0.11. G1/G2/G3 must be produced for the exact new candidate;
+Stable remains 1.0.11. The automatic two-hour synthetic G3
+[run](https://github.com/decryptus/atraxis/actions/runs/47492108509) finished
+successfully on 5 December 2026; its evidence has not been reviewed. G1/G2/G3
+must be closed for the exact new candidate;
 no previous evidence is reused and no live upgrade is established here.
 
 ## 1.0.11 — native Monit-Docker source authentication (published)
@@ -238,7 +244,7 @@ adapter checks, certificate/key matching and create-only private bundles. See th
 [contributor design and limits](docs/installation-core.md).
 
 The Textual preparation wizard now provides simple/advanced inputs, source selection, credential entry, review and explicit preparation. The host supplies fixed TLS materials and may declare one physical storage alias. The operator guide includes captures of the actual screens. Optional host-authorized deployment now generates and starts either a two-container Compose site or a native systemd user service. Both check authenticated HTTPS readiness.
-The development branch adds optional connection to a host-provisioned independent Atropos service through its API client, with exact-identity/revision read checks and explicit browser editing selection. A bounded YAML entry point uses the same engine and requires review before apply. Guided maintenance now stages fresh upgrades, preserves prior runtimes/bundles for rollback and explicitly recovers complete installations, with checksum, format and current-authority checks. New-engine provisioning and assisted policy provisioning remain future work; operational qualification/publication of this integrated guided profile remains pending. Each stage
+The development branch, published in the 1.1.0rc1 and 1.1.0rc2 GitHub prereleases, adds optional connection to a host-provisioned independent Atropos service through its API client, with exact-identity/revision read checks and explicit browser editing selection. A bounded YAML entry point uses the same engine and requires review before apply. Guided maintenance now stages fresh upgrades, preserves prior runtimes/bundles for rollback and explicitly recovers complete installations, with checksum, format and current-authority checks. New-engine provisioning and assisted policy provisioning remain future work; operational qualification/publication of this integrated guided profile remains pending. Each stage
 must reuse the engine checks instead of adding frontend-only validation.
 
 PyPI/Docker Hub releases, Compose, public websites and demonstrations remain on
