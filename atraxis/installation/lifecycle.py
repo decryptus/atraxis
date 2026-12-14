@@ -15,7 +15,7 @@ from atraxis.installation import deployment, runtime
 from atraxis.installation.engine import seal, serialize
 from atraxis.installation.filesystem import DIRECTORY_FLAGS, MAX_BUNDLE_FILES, MAX_BUNDLE_BYTES, MAX_FILE_BYTES
 from atraxis.installation.host import _read
-from atraxis.installation.validation import InstallError, credentials, decode, identifier, parse, require
+from atraxis.installation.validation import InstallError, credentials, decode, identifier, parse, require, credential_filename
 
 OPERATIONS = ('recover', 'upgrade', 'rollback')
 METADATA_FIELDS = frozenset(('version', 'mode', 'runtime'))
@@ -47,7 +47,7 @@ def snapshot(root, name):
             for entry in entries:
                 names.append(entry.name)
                 require(len(names) <= MAX_BUNDLE_FILES, 'invalid_bundle')
-        require({'complete.json', 'installation.json', 'plan.json', 'users.htpasswd'} <= set(names),
+        require({'complete.json', 'installation.json', 'plan.json'} <= set(names),
                 'unsupported_installation')
         files = {name: _read(fd, name, MAX_FILE_BYTES) for name in names}
         require(sum(map(len, files.values())) <= MAX_BUNDLE_BYTES, 'invalid_bundle')
@@ -59,10 +59,20 @@ def snapshot(root, name):
         expected = {key: hashlib.sha256(value).hexdigest() for key, value in files.items() if key != 'complete.json'}
         require(manifest['sha256'] == expected, 'invalid_bundle')
         metadata = decode(files['installation.json'])
-        require(type(metadata) is dict and set(metadata) == METADATA_FIELDS
+        require(type(metadata) is dict and set(metadata) in (METADATA_FIELDS, METADATA_FIELDS | {'auth_installation', 'auth_admin'})
                 and type(metadata['version']) is int and metadata['version'] == 1
                 and metadata['mode'] in deployment.MODES, 'unsupported_installation')
-        plan = parse(decode(files['plan.json']))
+        document = decode(files['plan.json'])
+        # Historical sealed installations predate the access_mode field and used Basic.
+        require(type(document) is dict, 'invalid_bundle')
+        document.setdefault('access_mode', 'basic')
+        plan = parse(document)
+        if plan.access_mode == 'bearer':
+            require(metadata['mode'] == 'systemd', 'unsupported_installation')
+            identifier(metadata['auth_installation'])
+            identifier(metadata['auth_admin'])
+        else:
+            require(set(metadata) == METADATA_FIELDS and 'users.htpasswd' in files, 'unsupported_installation')
         require(plan.name == name and metadata['runtime']['mode'] == metadata['mode'], 'invalid_bundle')
         return plan, metadata, files
     except (OSError, KeyError, TypeError):
@@ -94,12 +104,27 @@ def checked(engine, root, name, login):
     engine.preview(files['plan.json'])
     mode = metadata['mode']
     require(mode in engine.deployment_modes, 'deployment_denied', 'destination')
-    login_matches(login, files['users.htpasswd'])
+    if plan.access_mode == 'basic':
+        login_matches(login, files['users.htpasswd'])
+    else:
+        from atraxis.authentication import open_service
+        credentials(login, login=True)
+        require(login['username'] == metadata['auth_admin'], 'authentication_failed', 'credentials')
+        directory = deployment.host_directory(root, name)
+        service = open_service(deployment.auth_database(directory, metadata['auth_installation']))
+        try:
+            with service.store.transaction() as tx:
+                account = tx.get('accounts', login['username'])
+            require(account and account['enabled'] and service.passwords.verify(account['hash'], login['password']),
+                    'authentication_failed', 'credentials')
+        finally:
+            service.store.close()
     runtime.verify(metadata['runtime'])
     directory = deployment.host_directory(root, name)
     # Only the generated reference configuration is supported. Extra databases,
     # account profiles, journals and custom units are refused, never dropped.
-    expected = deployment.render(mode, plan, login, directory, connection=engine.connection)
+    expected = deployment.render(mode, plan, login, directory, connection=engine.connection,
+                                 auth_installation=metadata.get('auth_installation'))
     if mode == 'systemd':
         unit = f'atraxis-{name}.service'
         require(type(metadata['runtime'].get('python')) is str, 'unsupported_installation')
@@ -109,14 +134,16 @@ def checked(engine, root, name, login):
         compose['services']['web']['image'] = metadata['runtime']['web']
         compose['services']['tls']['image'] = metadata['runtime']['proxy']
         expected['compose.yaml'] = json.dumps(compose, indent=2).encode()
-    expected['users.htpasswd'] = files['users.htpasswd']
+    if plan.access_mode == 'basic':
+        expected['users.htpasswd'] = files['users.htpasswd']
     if plan.atropos:
         expected.update(engine.connection.render(login['username']))
     base = {'plan.json', 'complete.json', 'installation.json', 'server.crt', 'server.key'}
-    source_files = {f'source-{s.source_id}{suffix}' for s in plan.sources for suffix in ('.json', '.ca.pem')}
+    source_files = {name for s in plan.sources for name in (credential_filename(s), f'source-{s.source_id}.ca.pem')}
     require(set(files) == base | source_files | set(expected), 'unsupported_installation')
     require(all(files[key] == value for key, value in expected.items()), 'unsupported_installation')
-    secrets = {s.source_id: decode(files[f'source-{s.source_id}.json']) for s in plan.sources}
+    secrets = {s.source_id: ({'token': files[credential_filename(s)].decode('ascii').removesuffix('\n')}
+              if s.auth_mode == 'bearer' else decode(files[credential_filename(s)])) for s in plan.sources}
     cas = {s.source_id: files[f'source-{s.source_id}.ca.pem'] for s in plan.sources}
     login, secrets, cas = engine.validate_materials(plan, login, secrets, files['server.crt'], files['server.key'], cas)
     return plan, metadata, files, secrets, cas
@@ -207,9 +234,10 @@ def apply(engine, root, operation, name, login, expected, target=None):
             destination = deployment.host_directory(root, target)
             next_plan = replace(plan, name=target)
             next_files = engine.bundle(next_plan, login, secrets, files['server.crt'], files['server.key'],
-                                       cas, mode, destination)
+                                       cas, mode, destination, auth_installation=metadata.get('auth_installation'))
             # Preserve the exact login hash and credentials, not just equivalent passwords.
-            next_files['users.htpasswd'] = files['users.htpasswd']
+            if plan.access_mode == 'basic':
+                next_files['users.htpasswd'] = files['users.htpasswd']
             next_files = seal(next_files)
             root.create(target, next_files)
         elif operation == 'rollback':
@@ -223,7 +251,9 @@ def apply(engine, root, operation, name, login, expected, target=None):
             # stop is uncertain; never start another instance or retry it.
             manager_stop(mode, plan, directory)
             deployment.start(mode, next_plan, destination)
-            deployment.verify(next_plan, next_files['server.crt'], login)
+            database = (deployment.auth_database(destination, metadata['auth_installation'])
+                        if next_plan.access_mode == 'bearer' else None)
+            deployment.verify(next_plan, next_files['server.crt'], login, database=database)
             if next_plan.atropos:
                 engine.connection.check()
         except InstallError:

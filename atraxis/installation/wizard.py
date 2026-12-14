@@ -7,7 +7,7 @@ from textual.containers import Horizontal, VerticalScroll, Vertical
 from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
 from atraxis.installation.engine import serialize
-from atraxis.installation.validation import InstallError, credentials, require
+from atraxis.installation.validation import InstallError, credentials, require, source_credentials, Source
 
 
 class InstallWizard(App):
@@ -58,12 +58,19 @@ class InstallWizard(App):
                     yield Label('Listen port')
                     yield Input(str(self.template.listen_port), id='port', max_length=5)
             with Vertical(id='page1'):
+                yield Label('Atraxis access')
+                yield Select([('Browser session and Bearer API token', 'bearer'),
+                              ('Legacy Basic (required by the pinned Compose image)', 'basic')],
+                             value=self.template.access_mode, allow_blank=False, id='access-mode')
                 yield Label('Installation login')
                 yield Input(placeholder='Username', id='login', max_length=128)
                 yield Input(placeholder='Password (16 or more characters)', password=True,
                             id='password', max_length=4096)
                 for i, source in enumerate(self.template.sources):
                     yield Checkbox(f'{source.kind} · {source.origin}', value=True, id=f'use-{i}')
+                    if source.kind == 'monit_docker':
+                        yield Select([('Basic · username and password', 'basic'), ('Bearer · API token', 'bearer')],
+                                     value=source.auth_mode, allow_blank=False, id=f'auth-{i}')
                     yield Input(placeholder=f'{source.source_id} username', id=f'user-{i}', max_length=128)
                     yield Input(placeholder=f'{source.source_id} password', password=True,
                                 id=f'secret-{i}', max_length=4096)
@@ -78,7 +85,24 @@ class InstallWizard(App):
 
     def on_mount(self):
         self.query_one('#network').display = False
+        for i, _ in enumerate(self.template.sources):
+            self.show_source_auth(i)
         self.show_step()
+
+    def show_source_auth(self, index):
+        source = self.template.sources[int(index)]
+        enabled = self.query_one(f'#use-{index}', Checkbox).value
+        mode = self.query_one(f'#auth-{index}', Select).value if source.kind == 'monit_docker' else 'basic'
+        if source.kind == 'monit_docker':
+            self.query_one(f'#auth-{index}').display = enabled
+        self.query_one(f'#user-{index}').display = enabled and mode == 'basic'
+        secret = self.query_one(f'#secret-{index}', Input)
+        secret.display = enabled
+        secret.placeholder = source.source_id + (' API token' if mode == 'bearer' else ' password')
+
+    def on_select_changed(self, event: Select.Changed):
+        if event.select.id and event.select.id.startswith('auth-'):
+            self.show_source_auth(event.select.id.split('-')[1])
 
     def show_step(self):
         for index in range(len(self.steps)):
@@ -96,8 +120,7 @@ class InstallWizard(App):
             self.query_one('#network').display = event.value
         elif event.checkbox.id.startswith('use-'):
             index = event.checkbox.id.split('-')[1]
-            for prefix in ('user', 'secret'):
-                self.query_one(f'#{prefix}-{index}').display = event.value
+            self.show_source_auth(index)
 
     def deployment(self):
         if self.engine.deployment_modes:
@@ -117,10 +140,17 @@ class InstallWizard(App):
         number = self.value('port')
         require(number.isascii() and number.isdecimal(), 'invalid_port', 'listen_port')
         data = self.template.document()
-        data.update(name=self.value('name'), server_name=self.value('host'),
+        data.update(access_mode=self.query_one('#access-mode', Select).value, name=self.value('name'), server_name=self.value('host'),
                     listen_address=self.value('address'), listen_port=int(number))
         if self.engine.connection is not None:
             data['atropos'] = self.query_one('#atropos', Checkbox).value
+        for i, source in enumerate(self.template.sources):
+            if source.kind == 'monit_docker':
+                mode = self.query_one(f'#auth-{i}', Select).value
+                if mode != 'basic':
+                    data['sources'][i]['auth_mode'] = mode
+                else:
+                    data['sources'][i].pop('auth_mode', None)
         if not all_sources:
             require(self.selected(), 'invalid_plan', 'sources')
             data['sources'] = [data['sources'][i] for i, _ in self.selected()]
@@ -128,8 +158,12 @@ class InstallWizard(App):
 
     def inputs(self):
         login = credentials(dict(username=self.value('login'), password=self.value('password')), login=True)
-        auth = {s.source_id: credentials(dict(username=self.value(f'user-{i}'), password=self.value(f'secret-{i}')))
-                for i, s in self.selected()}
+        auth = {}
+        for i, source in self.selected():
+            mode = self.query_one(f'#auth-{i}', Select).value if source.kind == 'monit_docker' else 'basic'
+            value = (dict(token=self.value(f'secret-{i}')) if mode == 'bearer' else
+                     dict(username=self.value(f'user-{i}'), password=self.value(f'secret-{i}')))
+            auth[source.source_id] = source_credentials(Source(source.source_id, source.kind, source.origin, mode), value)
         return dict(login=login, source_credentials=auth, certificate=self.certificate,
                     private_key=self.private_key, source_cas={k: self.cas[k] for k in auth})
 
@@ -148,13 +182,17 @@ class InstallWizard(App):
                 elif self.step == 1:
                     preview = self.engine.preview(self.plan_bytes())
                     plan = preview['plan']
+                    require(self.deployment() != 'compose' or all(s.get('auth_mode', 'basic') == 'basic' for s in plan['sources']),
+                            'deployment_denied', 'sources')
+                    require(self.deployment() != 'compose' or plan['access_mode'] == 'basic',
+                            'deployment_denied', 'credentials')
                     engine_review = preview['engine']
                     self.inputs()
-                    rows = [f"{s['source_id']}   {s['kind']}   {s['origin']}" for s in plan['sources']]
+                    rows = [f"{s['source_id']}   {s['kind']}   {s['origin']}   {s.get('auth_mode', 'basic')}" for s in plan['sources']]
                     self.query_one('#review', Static).update('\n'.join([
                         f"Installation   {plan['name']}", f"Server   {plan['server_name']}",
                         f"Listener   {plan['listen_address']}:{plan['listen_port']}",
-                        f"Login   {self.value('login')} · TLS verified during application", '', *rows, '',
+                        f"Atraxis access   {plan['access_mode']}", f"Login   {self.value('login')} · TLS verified during application", '', *rows, '',
                         ('Prepare checks TLS and source logins, then writes a private bundle.' if not self.deployment()
                          else f'Install and start via {self.deployment()}. HTTPS readiness will be checked.'),
                         (f"Atropos {engine_review['origin']} · {engine_review['subject']} / "

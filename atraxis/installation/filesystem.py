@@ -93,8 +93,8 @@ class Root:
         for filename, data in files.items():
             require(type(filename) is str and '/' not in filename and '\\' not in filename, 'invalid_bundle')
             if filename not in allowed:
-                require(filename.startswith('source-') and filename.endswith(('.json', '.ca.pem')), 'invalid_bundle')
-                suffix = '.ca.pem' if filename.endswith('.ca.pem') else '.json'
+                require(filename.startswith('source-') and filename.endswith(('.json', '.ca.pem', '.token')), 'invalid_bundle')
+                suffix = next(s for s in ('.ca.pem', '.json', '.token') if filename.endswith(s))
                 identifier(filename[len('source-'):-len(suffix)])
             require(type(data) is bytes and 0 < len(data) <= MAX_FILE_BYTES, 'invalid_bundle')
             total += len(data)

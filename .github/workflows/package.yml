@@ -108,7 +108,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           test "${#wheels[@]}" -eq 1
-          "$RUNNER_TEMP/atraxis-installed/bin/python" -m pip install "${wheels[0]}[installer]"
+          "$RUNNER_TEMP/atraxis-installed/bin/python" -m pip install "${wheels[0]}[installer,auth]"
           "$RUNNER_TEMP/atraxis-installed/bin/python" -m pip check
       - name: Verify source archive contents and run core tests from the checkout
         shell: bash

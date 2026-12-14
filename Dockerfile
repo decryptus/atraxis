@@ -5,7 +5,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE /app/
 COPY atraxis /app/atraxis
-RUN pip install --no-cache-dir . \
+RUN pip install --no-cache-dir ".[auth]" \
     && python -c "import atraxis.server" \
     && useradd --uid 10001 --no-create-home atraxis
 USER 10001:10001

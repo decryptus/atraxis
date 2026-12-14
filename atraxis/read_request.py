@@ -20,3 +20,4 @@ class ReadRequest:
     max_response_bytes: int
     organization: str | None = None
     search_query: dict | None = None
+    auth_mode: str = 'basic'

@@ -115,11 +115,12 @@ def read_bearer(value, config_path):
     return path, token
 
 
-def source_auth_mode(document):
+def source_auth_mode(document, *, client=False):
     mode = document.get('auth_mode', 'basic')
     _require(type(mode) is str and mode in ('basic', 'bearer', 'none'))
     # Only the native Monit-Docker adapter has an explicit non-Basic contract.
-    _require(mode == 'basic' or document.get('kind') == 'monit_docker')
+    _require((mode in ('basic', 'bearer') if client else
+              mode == 'basic' or document.get('kind') == 'monit_docker'))
     return mode
 
 
@@ -154,7 +155,7 @@ def _origin(value, allow_http):
 def parse_connection(document, config_path, *, source=False):
     """Shared offline destination, explicit credential and CA validation."""
     origin = _origin(document['origin'], document.get('allow_loopback_http', False))
-    mode = source_auth_mode(document) if source else 'basic'
+    mode = source_auth_mode(document, client=not source)
     if mode == 'none':
         _require('credentials_file' not in document)
         credentials = None
