@@ -29,20 +29,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Select only candidate versions
         id: version
-        run: |
-          python - <<'PY'
-          import os, re, tomllib
-          from pathlib import Path
-          version = tomllib.loads(Path('pyproject.toml').read_text())['project']['version']
-          candidate = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)rc[1-9][0-9]*', version)
-          if not candidate and os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
-              raise SystemExit('Release candidate version required: ' + version)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'version={version}\ncandidate={"true" if candidate else "false"}\n')
-          print('Candidate version' if candidate else 'Not a candidate version:', version)
-          PY
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python scripts/select-candidate-version.py
       - name: Verify exact source and successful required PR workflows
         if: steps.version.outputs.candidate == 'true'
         id: qualification

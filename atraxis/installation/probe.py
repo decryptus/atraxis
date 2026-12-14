@@ -7,7 +7,7 @@ import ssl
 import time
 from urllib.parse import urlsplit
 
-from atraxis.installation.validation import (InstallError, MAX_TLS_BYTES, credentials,
+from atraxis.installation.validation import (InstallError, MAX_TLS_BYTES, source_credentials,
     origin, require, unique, reject_constant, KINDS)
 from atraxis.installation.worker import run
 from atraxis.models import Freshness
@@ -71,16 +71,20 @@ def _request(source, secret, ca, authority):
     authority.validate()
     require(source.kind in KINDS and origin(source.origin) in authority.origins,
             'destination_denied', 'sources')
-    secret = credentials(secret)
+    secret = source_credentials(source, secret)
     tls = context(ca)
     parsed = urlsplit(source.origin)
     endpoint = resolve(parsed.hostname, parsed.port or 443, authority)
     connection = PinnedHTTPS(parsed.hostname, parsed.port or 443, endpoint, tls)
     start = time.monotonic()
     try:
-        encoded = base64.b64encode((secret['username'] + ':' + secret['password']).encode('utf-8')).decode('ascii')
+        if source.auth_mode == 'bearer':
+            authorization = 'Bearer ' + secret['token']
+        else:
+            encoded = base64.b64encode((secret['username'] + ':' + secret['password']).encode('utf-8')).decode('ascii')
+            authorization = 'Basic ' + encoded
         connection.request('GET', get_adapter(source.kind).ROUTE,
-            headers={'Authorization': 'Basic ' + encoded, 'Accept': 'application/json',
+            headers={'Authorization': authorization, 'Accept': 'application/json',
                      'Accept-Encoding': 'identity', 'Connection': 'close'})
         response = connection.getresponse()
         require(not 300 <= response.status < 400, 'redirect_refused', 'sources')

@@ -13,6 +13,7 @@ MAX_CLIENT_CONFIG_BYTES = 65536
 CLIENT_SCHEMA = xys.load('''
 origin![1,2048]: !!str
 credentials_file![1,4096]: !!str
+auth_mode?: !!str
 ca_file?[1,4096]: !!str
 allow_loopback_http?: false
 timeout?: !~~between(1,60) 1
@@ -31,6 +32,7 @@ def load_client_config(path):
             raise ConfigurationError('invalid_client_configuration')
         origin, credentials, ca_file = parse_connection(document, path)
         return ReadRequest('atraxis-api', INVENTORY_KIND, origin, credentials, ca_file,
-            document.get('timeout', DEFAULT_TIMEOUT), document.get('max_response_bytes', MAX_RESPONSE_BYTES))
+            document.get('timeout', DEFAULT_TIMEOUT), document.get('max_response_bytes', MAX_RESPONSE_BYTES),
+            auth_mode=document.get('auth_mode', 'basic'))
     except (OSError, ValueError, TypeError, UnicodeError, RecursionError, yaml.YAMLError):
         raise ConfigurationError('invalid_client_configuration') from None

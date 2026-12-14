@@ -44,7 +44,7 @@ def check(root=ROOT):
     project = tomllib.loads((root / 'pyproject.toml').read_text())['project']
     if profiles['web']['atraxis'] != project['version']:
         raise ValueError('Compose web version differs from project version')
-    requirements = project['dependencies'] + project['optional-dependencies']['rules']
+    requirements = project['dependencies'] + project['optional-dependencies']['rules'] + project['optional-dependencies']['auth']
     for requirement in requirements:
         match = PIN.fullmatch(requirement)
         if match is None or profiles['web'].get(canonical(match[1])) != match[2]:
