@@ -1,6 +1,6 @@
 # Atraxis roadmap
 
-Updated 10 December 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 12 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 

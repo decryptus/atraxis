@@ -21,12 +21,12 @@ provider boundaries and session/token acceptance.
 
 ## Local development
 
-Use Python 3.11–3.13, the system `libmagic` library and a fresh environment:
+Use Python 3.11–3.15, the system `libmagic` library and a fresh environment:
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install ".[installer,auth]"
 python scripts/check-test-collection.py --runner unittest tests
 python -m unittest discover -s tests -v
 ```
@@ -37,7 +37,7 @@ pin the integrated service inputs and install them into separate environments.
 
 ## Reproducible checks
 
-- Core: collection guard and unittest on Python 3.11/3.12.
+- Core: collection guard and unittest on Python 3.11 to 3.15.
 - Installed package: build sdist and wheel, install the wheel in a fresh environment,
   check dependencies, and exercise CLI and SQLite recovery outside the checkout.
 - Documentation: `python -m sphinx -n -W --keep-going -b html . docs/_build/html`.
@@ -55,14 +55,14 @@ upstream package release. Every integrated run records its exact source provenan
 
 ## Installed package evidence
 
-The package workflow builds the source archive and its wheel on Python 3.11 and
-3.12. It checks out the exact PR head (or pushed commit), installs the single
+The package workflow builds the source archive and its wheel on Python 3.11 to
+3.15. It checks out the exact PR head (or pushed commit), installs the single
 wheel into a fresh base environment and runs the collection guard and existing
 installed tests outside the source checkout. Dependency checks and piped test
 commands must succeed; retaining a log never turns a failed command into a pass.
 
 A second fresh environment installs the built wheel with its `rules` extra,
-resolving the published Atropos client 1.0.0 from PyPI. It checks dependencies,
+resolving the published Atropos client 1.0.7 from PyPI. It checks dependencies,
 installed import paths, client runtime identity and absence of the engine/ZEN,
 then collects and runs the existing client transport/application suite outside
 the checkout. This exercises the distributed optional dependency, rather than
