@@ -1,5 +1,7 @@
 # Atraxis user guide
 
+![Atraxis](../assets/brand/svg/atraxis-logo-horizontal.svg)
+
 Atraxis is GPLv3 software. It collects observations in read-only
 mode and exposes authorized inventory through its API, CLI, web and Textual
 interfaces. Atropos is the independent service for rule lifecycle and workflows.

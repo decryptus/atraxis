@@ -1,5 +1,8 @@
 # Read-only core prototype
 
+Historical core-prototype notes from October 2026. For the current supported
+scope, see [Atraxis 1.0](docs/v1.0.md) and the [roadmap](ROADMAP.md).
+
 Python 3.11 or 3.12. Pure models/parsers use the standard library; the application runtime
 also uses DWho, HTTPdis and Sonicprobe.
 
