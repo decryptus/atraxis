@@ -10,7 +10,7 @@ Le nom d’utilisateur reste celui des correspondances existantes : les droits
 d’inventaire, d’organisation et de règles ne sont pas modifiés.
 
 
-Le code en développement exige Sonicprobe 0.3.67, qui corrige les délais
+Le code en développement exige Sonicprobe 0.3.68, qui conserve le correctif 0.3.67 des délais
 d’attente SQLite sur Python 3.15. Installer ensemble les dépendances déclarées.
 ## Préparer la transition
 
