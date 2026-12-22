@@ -92,7 +92,8 @@ authorized live acceptance remains outstanding.
 ## Basic attempts behind a trusted ingress
 
 Atraxis 1.0.7 adds client-address isolation and bounded-table eviction.
-The published 1.0.7 image and current registry Compose starter include both.
+Published images 1.0.7 and later include both, including the 1.0.11 image used by
+the current registry Compose starter.
 
 The generated nginx configuration limits each client address to ten requests per
 second, with a burst of twenty and HTTP 429 for excess requests. It overwrites

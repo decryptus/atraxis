@@ -20,7 +20,7 @@ MODES = ('compose', 'systemd')
 SAFE_PATH = re.compile(r'/[A-Za-z0-9_./-]+')
 DOCKER = '/usr/bin/docker'
 SYSTEMCTL = '/usr/bin/systemctl'
-WEB_IMAGE = 'decryptus/atraxis:1.0.7@sha256:f75291bd5666e285a35550ad1fa39a4c2ee5b3916c877742f32fbb7633ebba4e'
+WEB_IMAGE = 'decryptus/atraxis:1.0.11@sha256:81b1d93106f7822ca40049c2012b616ed2c9b247046939b89ff8a6deaa812f96'
 PROXY_IMAGE = 'nginx:1.30.6@sha256:b565a9579cdabe43de09a5a278dc95ceee721dae1cacf85247effc4f6630d511'
 NGINX = b"""pid /tmp/nginx.pid;
 error_log /dev/stderr warn;

@@ -2,15 +2,15 @@
   "platform": "linux/amd64",
   "images": {
     "web": {
-      "name": "decryptus/atraxis:1.0.7",
-      "digest": "sha256:f75291bd5666e285a35550ad1fa39a4c2ee5b3916c877742f32fbb7633ebba4e",
-      "id": "sha256:4c3b4a40018a91465097e581f312417ad182b4e8763c0adaf185e14f915dbd89"
+      "name": "decryptus/atraxis:1.0.11",
+      "digest": "sha256:81b1d93106f7822ca40049c2012b616ed2c9b247046939b89ff8a6deaa812f96",
+      "id": "sha256:99156f1de29faad68799517582e40f4ff64d3a7fe409f449dbf00024c6c6bd79"
     },
     "engine": {
-      "name": "decryptus/atropos:1.0.1",
-      "digest": "sha256:42f2d2a8a3c96a062288ee57450ef0c68c461701b2de311ab129e4a4217414f0",
-      "id": "sha256:90a5b554364421ab6c039631f86593ab73edfe21171512288b5e8927e150b6fd",
-      "source_commit": "253454f83a09ebce1d0bab04b736e959e5b98c56"
+      "name": "decryptus/atropos:1.0.7",
+      "digest": "sha256:f3e9c211d8a9f04ee23b4b81b288f30e4028b07a233e364476b276c2ec900891",
+      "id": "sha256:019f28bb0d2e642e15f6c22ecee4500904a1b37b132610eee7e25a4eaf7fce21",
+      "source_commit": "974db065a4c1a3c8500611891fe4da53b0815df3"
     },
     "proxy": {
       "name": "nginx:1.30.6",

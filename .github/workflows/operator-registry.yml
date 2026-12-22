@@ -30,13 +30,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           repository: decryptus/atropos
-          ref: 613856430e87cd5abac0ea346d8d60a63b73cc57
+          ref: 0faa6ba957f9d894dda53a186a3705e508f5bb10
           path: .acceptance/released-client
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
           repository: decryptus/atropos
-          ref: 253454f83a09ebce1d0bab04b736e959e5b98c56
+          ref: 974db065a4c1a3c8500611891fe4da53b0815df3
           path: .acceptance/engine
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           repository: decryptus/atraxis
-          ref: 8e51fa15fa9c9348d8d253ac300ba90493ecf97f
+          ref: 6720025dce863ccfb5867a7ba1e54fa91164d7ad
           path: .acceptance/released-web
           persist-credentials: false
       - name: Verify public inputs and prepare the bounded Auton fixture
@@ -81,7 +81,7 @@ jobs:
           from pathlib import Path
           project, release, client_release = json.loads(%r)
           assert version(project) == release
-          assert version('sonicprobe') == '0.3.62'
+          assert version('sonicprobe') == '0.3.66'
           assert version('atropos-client') == client_release
           if project == 'atraxis-atropos':
               from atropos import __version__ as engine_version
@@ -96,8 +96,8 @@ jobs:
           '''
           images = {}
           for image, project, release, client_release, files in (
-                  ('decryptus/atropos:1.0.1', 'atraxis-atropos', '1.0.1', '1.0.1', expected),
-                  ('decryptus/atraxis:1.0.7', 'atraxis', '1.0.7', '1.0.0', web_files)):
+                  ('decryptus/atropos:1.0.7', 'atraxis-atropos', '1.0.7', '1.0.7', expected),
+                  ('decryptus/atraxis:1.0.11', 'atraxis', '1.0.11', '1.0.6', web_files)):
               subprocess.run(['docker', 'run', '--rm', '-i', '--network', 'none', '--read-only',
                   '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '512m',
                   '--cpus', '2', '--pids-limit', '128', '--entrypoint', 'python', image, '-'],
@@ -122,7 +122,7 @@ jobs:
           environments = {}
           for profile in ('web', 'engine'):
               specification = json.loads(specifications[profile].read_text())
-              image = {'web': 'decryptus/atraxis:1.0.7', 'engine': 'decryptus/atropos:1.0.1'}[profile]
+              image = {'web': 'decryptus/atraxis:1.0.11', 'engine': 'decryptus/atropos:1.0.7'}[profile]
               output = subprocess.check_output(['docker', 'run', '--rm', '--network', 'none',
                   '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                   '--memory', '128m', '--cpus', '1', '--pids-limit', '32', '--entrypoint', 'cat',
