@@ -189,7 +189,7 @@ atraxis install-wizard
 ```
 
 Native deployments use the installed 1.0.11 package. Guided Compose and the
-[registry Compose starter](docker-compose.md) both deploy the published 1.0.7
+[registry Compose starter](docker-compose.md) both deploy the published 1.0.11
 image. The guided installer pins its SHA-256 digest. The trusted proxy must overwrite
 `X-Forwarded-For` with `$remote_addr`; see the
 [ingress limits and image requirements](http-transport.md#basic-attempts-behind-a-trusted-ingress).
