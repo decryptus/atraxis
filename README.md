@@ -77,7 +77,8 @@ See [supported configurations, limits and upgrades](docs/v1.0.md). Atropos engin
 [`atropos-client`](https://pypi.org/project/atropos-client/). Published Atraxis 1.0.11
 pins client **1.0.6**; the original 1.0.0 archives retain **0.1.0a10**. The development
 checkout uses the published engine/client **1.0.7** pair. Candidate **1.1.0rc2**
-updates the Atraxis web dependency to HTTPdis **0.8.0**; the independent published
+updated the Atraxis web dependency to HTTPdis **0.8.0**; the development checkout
+now selects HTTPdis **0.8.1**. The independent published
 Atropos engine keeps its qualified HTTPdis **0.7.2** lock. The engine
 is installed in its own environment. See the
 [component compatibility note](docs/v1.0.md#current-atropos-publication). Direct

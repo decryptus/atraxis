@@ -1,6 +1,6 @@
 # Atraxis roadmap
 
-Updated 12 December 2026. Atraxis 1.0 has a bounded reference configuration.
+Updated 22 December 2026. Atraxis 1.0 has a bounded reference configuration.
 This roadmap distinguishes implemented behavior from later work and broader
 qualification. Future priorities may change; no future release date is promised.
 
@@ -17,8 +17,10 @@ browser sessions and Bearer API access. The pinned Compose image requires explic
 [user migration guide](docs/authentication.md) and
 [contributor validation scope](docs/authentication-development.md).
 
-The web package and web-image lock adopt published Sonicprobe 0.3.67 for
-Python 3.15 SQLite compatibility. The separately pinned engine keeps 0.3.66.
+The web package and web-image lock adopt published Sonicprobe 0.3.68, which keeps
+the 0.3.67 SQLite timeout fix for Python 3.15, and HTTPdis 0.8.1, which only
+changes its optional OAuth extra (still unused by Atraxis). The separately pinned
+engine keeps Sonicprobe 0.3.66 and HTTPdis 0.7.2.
 
 This is not a new release, a deployment or live qualification. Existing published
 archives, image pins and website/demo versions remain unchanged.
@@ -77,7 +79,10 @@ that payload. The [GitHub release](https://github.com/decryptus/atraxis/releases
 [PyPI package](https://pypi.org/project/atraxis/1.0.11/) and
 [Linux amd64 image](https://hub.docker.com/r/decryptus/atraxis/tags?name=1.0.11)
 are published; [atraxis.io](https://atraxis.io/) reflects the release in both languages.
-The existing pilot and registry Compose starter retain their current pins.
+At release time the pilot and registry Compose starter retained their earlier pins.
+On 22 December 2026 `main` moved the registry Compose starter and guided Compose
+installer to the published 1.0.11 web and Atropos 1.0.7 images; this is a source
+change, not a new release or a pilot upgrade.
 See the [release notes](docs/releases/1.0.11.md).
 
 ## 1.0.10 — Sonicprobe maintenance (published)

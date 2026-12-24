@@ -1,7 +1,7 @@
 # Authentication integration and validation
 
 Generic account hashing, login admission, SQLite transactions, session/token
-expiry, revocation and cookie policy are reused from HTTPdis 0.8.0. Argon2id is
+expiry, revocation and cookie policy are reused from HTTPdis 0.8.1. Argon2id is
 provided by its optional `auth` extra. No shared-library fork or generic local
 credential store is introduced. Atraxis owns only route admission, its existing
 identity mappings, the account page and explicit host provisioning/configuration.
