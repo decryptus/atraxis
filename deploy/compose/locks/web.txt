@@ -337,9 +337,9 @@ cryptography==50.0.2 \
     --hash=sha256:f9f6143a8c75945eb960d9eb98905a441394abfa24afaae239d514ffb2586480 \
     --hash=sha256:fa8f5efb344d6908a1ce62f4a24e2e5780f825d6f53f5f50ec5ffacac72936cb \
     --hash=sha256:fdd28f912fccfec1846a94e2e1e8f9b0012f557f0c46fe4f3eb0d7a87afcf90b
-dwho==0.3.70 \
-    --hash=sha256:3b3f3ea83f29da4ed52aebcea274ba7739bae7de057730be167444d9095ba723 \
-    --hash=sha256:d271868eb5f9fdbf109db831635f2540c9a70a68af9bf9956131096b7c50de09
+dwho==0.3.71 \
+    --hash=sha256:19791fea56ae78ecfe42b65e68403daa6e9d9b528d2ee5a9b5771c89543aa7c0 \
+    --hash=sha256:484dab378af86cae67b311023ea2667c2f50825ca52b2a915088e5884af64391
 escapejson==1.0 \
     --hash=sha256:875e951ccbf990e370afe4eb30d4b889ff884037eccbb44656d04e5dfecd57ca
 httpdis==0.8.1 \
