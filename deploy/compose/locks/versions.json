@@ -56,7 +56,7 @@
       "cffi": "2.1.1",
       "charset-normalizer": "3.5.2",
       "cryptography": "50.0.2",
-      "dwho": "0.3.70",
+      "dwho": "0.3.71",
       "escapejson": "1.0",
       "httpdis": "0.8.1",
       "idna": "3.20",
